@@ -1,4 +1,4 @@
-package com.example.livora_mobile
+package com.livora.app
 
 import io.flutter.embedding.android.FlutterActivity
 

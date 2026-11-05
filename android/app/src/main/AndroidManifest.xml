@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Akses API backend Livora (Render). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Pindai QR konfirmasi setor sampah. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
     <application
-        android:label="livora_mobile"
+        android:label="Livora"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

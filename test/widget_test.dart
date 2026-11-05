@@ -1,30 +1,50 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:livora_mobile/main.dart';
+import 'package:livora_mobile/core/format.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('formatKoin (desimal 2 tanpa pembulatan)', () {
+    test('angka bulat tetap dua desimal', () {
+      expect(formatKoin(1250), '1.250,00');
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('desimal dipertahankan', () {
+      expect(formatKoin(1250.5), '1.250,50');
+      expect(formatKoin(0.05), '0,05');
+      expect(formatKoin(99.99), '99,99');
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    test('nol', () {
+      expect(formatKoin(0), '0,00');
+    });
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  group('formatRupiah', () {
+    test('nilai rupiah reward', () {
+      expect(formatRupiah(20000), 'Rp 20.000');
+    });
+  });
+
+  group('formatBerat (kg saja)', () {
+    test('berat desimal', () {
+      expect(formatBerat(1.5), '1,50 kg');
+      expect(formatBerat(12), '12,00 kg');
+    });
+  });
+
+  group('labelStatusSetor', () {
+    test('memetakan status ke Bahasa Indonesia', () {
+      expect(labelStatusSetor('menunggu_konfirmasi'), 'Menunggu Konfirmasi');
+      expect(labelStatusSetor('approved'), 'Disetujui');
+      expect(labelStatusSetor('rejected'), 'Ditolak');
+    });
+  });
+
+  group('labelStatusReward', () {
+    test('memetakan status ke Bahasa Indonesia', () {
+      expect(labelStatusReward('diproses'), 'Diproses');
+      expect(labelStatusReward('kedaluwarsa'), 'Kedaluwarsa');
+      expect(labelStatusReward('gagal'), 'Gagal');
+    });
   });
 }
