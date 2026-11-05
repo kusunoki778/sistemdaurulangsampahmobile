@@ -16,6 +16,12 @@ dependencies:
   shared_preferences: ^2.5.3
   # Pindai QR konfirmasi setor sampah (LIVORA-SETOR:...).
   mobile_scanner: ^7.1.2
+  # Generate QR kupon reward yang bisa ditampilkan layar atau diunduh.
+  qr_flutter: ^4.1.0
+  # Buka URL eksternal (Midtrans Snap redirect).
+  url_launcher: ^6.3.0
+  # Unduh struk reward/top-up sebagai gambar (screenshot layar).
+  screenshot: ^2.3.0
 
   cupertino_icons: ^1.0.8
 

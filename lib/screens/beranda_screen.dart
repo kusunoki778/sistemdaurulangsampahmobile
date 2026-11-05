@@ -5,8 +5,11 @@ import '../core/format.dart';
 import '../core/sesi.dart';
 import '../core/theme.dart';
 import '../widgets/ui.dart';
+import 'chat_screen.dart';
 import 'kuis_screen.dart';
 import 'misi_screen.dart';
+import 'topup_screen.dart';
+import 'wallet_screen.dart';
 
 /// Beranda: sapaan, saldo koin (desimal 2), stat dampak, dan aksi cepat.
 class BerandaScreen extends StatefulWidget {
@@ -291,6 +294,33 @@ class _BerandaScreenState extends State<BerandaScreen> {
             'Tukar Reward',
             'Lihat katalog reward',
             () => widget.pindahTab(2),
+          ),
+          _tombolAksi(
+            Icons.wallet_outlined,
+            'Wallet',
+            'Lihat saldo & mutasi',
+            () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const WalletScreen()),
+            ),
+          ),
+          _tombolAksi(
+            Icons.trending_up_outlined,
+            'Top Up',
+            'Tambah koin dengan uang',
+            () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const TopUpScreen()),
+            ),
+          ),
+          _tombolAksi(
+            Icons.chat_outlined,
+            'Chat Livora',
+            'Tanya tentang layanan kami',
+            () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ChatScreen()),
+            ),
           ),
         ],
       ),

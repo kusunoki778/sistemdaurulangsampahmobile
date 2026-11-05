@@ -5,7 +5,7 @@ import '../core/sesi.dart';
 import '../core/theme.dart';
 import '../widgets/ui.dart';
 
-/// Tab Profil: data akun + keluar. Ubah profil/sandi menyusul di Fase F.
+/// Tab Profil: data akun + ubah profil + ubah password + keluar.
 class ProfilScreen extends StatefulWidget {
   const ProfilScreen({super.key});
 
@@ -49,6 +49,166 @@ class _ProfilScreenState extends State<ProfilScreen> {
         _memuat = false;
       });
     }
+  }
+
+  Future<void> _editProfil() async {
+    if (_user == null) return;
+
+    final nama = TextEditingController(text: _user!['name']);
+    final email = TextEditingController(text: _user!['email']);
+    final telepon = TextEditingController(text: _user!['phone'] ?? '');
+
+    final hasil = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Ubah Data Diri'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nama,
+                decoration: const InputDecoration(labelText: 'Nama'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: email,
+                decoration: const InputDecoration(labelText: 'Email'),
+                readOnly: true,
+                style: const TextStyle(color: Colors.grey),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: telepon,
+                decoration: const InputDecoration(labelText: 'Telepon'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+
+    if (hasil != true || !mounted) return;
+
+    try {
+      await ApiClient.post(
+        '/auth/profile',
+        body: {
+          'name': nama.text,
+          'phone': telepon.text,
+        },
+      );
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Data diri berhasil diperbarui.'),
+            backgroundColor: Color(0xff16a34a),
+          ),
+        );
+        _muatUlang();
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message), backgroundColor: LivoraTheme.bahaya),
+        );
+      }
+    }
+  }
+
+  Future<void> _ubahSandi() async {
+    final sandiLama = TextEditingController();
+    final sandiBaru = TextEditingController();
+    final sandiKonfirmasi = TextEditingController();
+    String? _error;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Ubah Kata Sandi'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: sandiLama,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'Kata Sandi Lama'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: sandiBaru,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'Kata Sandi Baru'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: sandiKonfirmasi,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'Konfirmasi Kata Sandi Baru'),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _error!,
+                    style: const TextStyle(color: Colors.red, fontSize: 12),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                if (sandiBaru.text != sandiKonfirmasi.text) {
+                  setState(() => _error = 'Kata sandi baru tidak sesuai');
+                  return;
+                }
+
+                try {
+                  await ApiClient.post(
+                    '/auth/change-password',
+                    body: {
+                      'password_lama': sandiLama.text,
+                      'password_baru': sandiBaru.text,
+                    },
+                  );
+
+                  if (mounted) {
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Kata sandi berhasil diubah.'),
+                        backgroundColor: Color(0xff16a34a),
+                      ),
+                    );
+                  }
+                } on ApiException catch (e) {
+                  setState(() => _error = e.message);
+                }
+              },
+              child: const Text('Ubah'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _keluar() async {
@@ -174,17 +334,15 @@ class _ProfilScreenState extends State<ProfilScreen> {
           _itemMenu(
             Icons.edit_outlined,
             'Ubah Data Diri',
-            'Segera hadir',
-            () {},
-            nonaktif: true,
+            'Nama, telepon, dll.',
+            _editProfil,
           ),
           const Divider(indent: 56),
           _itemMenu(
             Icons.lock_outline,
             'Ubah Kata Sandi',
-            'Segera hadir',
-            () {},
-            nonaktif: true,
+            'Tingkatkan keamanan',
+            _ubahSandi,
           ),
           const Divider(indent: 56),
           _itemMenuKeluar(),
@@ -197,17 +355,16 @@ class _ProfilScreenState extends State<ProfilScreen> {
     IconData ikon,
     String judul,
     String keterangan,
-    VoidCallback onTap, {
-    bool nonaktif = false,
-  }) {
+    VoidCallback onTap,
+  ) {
     return ListTile(
-      leading: Icon(ikon, color: nonaktif ? LivoraTheme.teksPucat : LivoraTheme.hijauTua),
+      leading: Icon(ikon, color: LivoraTheme.hijauTua),
       title: Text(
         judul,
-        style: TextStyle(
+        style: const TextStyle(
           fontSize: 14.5,
           fontWeight: FontWeight.w600,
-          color: nonaktif ? LivoraTheme.teksPucat : LivoraTheme.teks,
+          color: LivoraTheme.teks,
         ),
       ),
       subtitle: Text(
@@ -215,7 +372,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
         style: const TextStyle(fontSize: 12, color: LivoraTheme.teksPucat),
       ),
       trailing: const Icon(Icons.chevron_right, color: LivoraTheme.teksPucat),
-      onTap: nonaktif ? null : onTap,
+      onTap: onTap,
     );
   }
 
