@@ -5,6 +5,7 @@ import '../core/format.dart';
 import '../core/sesi.dart';
 import '../core/theme.dart';
 import '../widgets/ui.dart';
+import '../widgets/ui_sukses.dart';
 
 /// Kuis harian: daftar kuis aktif -> kerjakan -> hasil -> riwayat.
 class KuisScreen extends StatefulWidget {
@@ -15,6 +16,10 @@ class KuisScreen extends StatefulWidget {
 }
 
 class _KuisScreenState extends State<KuisScreen> {
+  /// Seluruh kuis aktif dari server. Member memilih mana yang dikerjakan.
+  List<dynamic> _daftarKuis = const [];
+
+  /// Kuis yang sedang dikerjakan. Null = masih di tampilan daftar.
   Map<String, dynamic>? _quiz;
   List<dynamic> _pertanyaan = const [];
   bool _sudahDikerjakan = false;
@@ -50,13 +55,34 @@ class _KuisScreenState extends State<KuisScreen> {
       if (!mounted) return;
 
       final dataKuis = hasil[0]['data'] as Map<String, dynamic>? ?? const {};
-      final quiz = dataKuis['quiz'] as Map<String, dynamic>?;
+      final daftar = (dataKuis['daftar'] ?? const []) as List<dynamic>;
 
       setState(() {
-        _quiz = quiz;
-        _pertanyaan = (quiz?['questions'] ?? const []) as List<dynamic>;
-        _sudahDikerjakan = dataKuis['already_attempted'] == true;
-        _attempt = dataKuis['attempt'] as Map<String, dynamic>?;
+        _daftarKuis = daftar;
+
+        // Kuis yang sedang dikerjakan dipertahankan saat menyegarkan.
+        // Saat belum ada kuis dipilih, _quiz dibiarkan kosong supaya yang
+        // tampil adalah daftar seluruh kuis aktif, bukan satu kuis terbaru.
+        final terpilih = _quiz;
+        final masihAda =
+            terpilih != null && daftar.any((k) => (k as Map)['id'] == terpilih['id']);
+
+        if (terpilih == null) {
+          _pertanyaan = const [];
+          _sudahDikerjakan = false;
+          _attempt = null;
+        } else if (masihAda) {
+          final ringkasan = _ringkasanKuis(terpilih['id']);
+          _sudahDikerjakan = ringkasan['already_attempted'] == true;
+          _attempt = {'skor': ringkasan['skor']};
+        } else {
+          // Kuis yang sedang dikerjakan sudah tidak aktif atau dihapus admin.
+          _quiz = null;
+          _pertanyaan = const [];
+          _sudahDikerjakan = false;
+          _attempt = null;
+        }
+
         _riwayat = ((hasil[1]['data']?['data'] ?? const []) as List<dynamic>);
         _memuat = false;
       });
@@ -81,9 +107,84 @@ class _KuisScreenState extends State<KuisScreen> {
     }
   }
 
+  /// Ringkasan satu kuis dari daftar (koin, jumlah soal, status hari ini).
+  Map<String, dynamic> _ringkasanKuis(Object? id) {
+    for (final k in _daftarKuis) {
+      final m = k as Map<String, dynamic>;
+      if (m['id'] == id) return m;
+    }
+    return const {};
+  }
+
+  /// Buka satu kuis: muat soalnya, lalu tampilkan halaman pengerjaan.
+  Future<void> _pilihKuis(Map<String, dynamic> ringkasan) async {
+    setState(() {
+      _memuat = true;
+      _galat = null;
+    });
+
+    try {
+      final respons = await ApiClient.get('/quizzes/daily');
+      if (!mounted) return;
+
+      final dataKuis = (respons['data'] ?? const {}) as Map<String, dynamic>;
+      final terbaru = (dataKuis['quiz'] ?? const {}) as Map<String, dynamic>;
+
+      // Server mengirim soal lengkap hanya untuk kuis terbaru. Kuis lain
+      // diambil soalnya dari endpoint daftar soal.
+      final soal = ringkasan['id'] == terbaru['id']
+          ? (terbaru['questions'] ?? const []) as List<dynamic>
+          : await _ambilSoal(ringkasan['id']);
+
+      if (!mounted) return;
+
+      setState(() {
+        _quiz = {...ringkasan, 'questions': soal};
+        _pertanyaan = soal;
+        _sudahDikerjakan = ringkasan['already_attempted'] == true;
+        _attempt = {'skor': ringkasan['skor']};
+        _jawaban.clear();
+        _memuat = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.isAuthError) {
+        await paksaLogout(context);
+        return;
+      }
+      setState(() {
+        _galat = e.message;
+        _memuat = false;
+      });
+    }
+  }
+
+  /// Ambil daftar soal satu kuis dari endpoint publik.
+  Future<List<dynamic>> _ambilSoal(Object? quizId) async {
+    final respons = await ApiClient.get('/quizzes/$quizId/soal');
+    final data = respons['data'];
+    if (data is List) return data;
+    return (data?['data'] ?? const []) as List<dynamic>;
+  }
+
+  /// Kembali ke tampilan daftar kuis.
+  void _tutupKuis() {
+    setState(() {
+      _quiz = null;
+      _pertanyaan = const [];
+      _jawaban.clear();
+      _sudahDikerjakan = false;
+      _attempt = null;
+    });
+  }
+
   Future<void> _kirimJawaban() async {
     if (_jawaban.length < _pertanyaan.length) {
-      tampilkanSnackbar(context, 'Jawab semua pertanyaan terlebih dahulu.', galat: true);
+      tampilkanSnackbar(
+        context,
+        'Jawab semua pertanyaan terlebih dahulu.',
+        galat: true,
+      );
       return;
     }
 
@@ -91,7 +192,9 @@ class _KuisScreenState extends State<KuisScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Kirim jawaban?'),
-        content: const Text('Kuis hanya bisa dikerjakan sekali per hari. Pastikan jawabanmu sudah benar.'),
+        content: const Text(
+          'Kuis hanya bisa dikerjakan sekali per hari. Pastikan jawabanmu sudah benar.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -109,15 +212,33 @@ class _KuisScreenState extends State<KuisScreen> {
 
     setState(() => _mengirim = true);
     try {
-      final respons = await ApiClient.post('/quizzes/${_quiz!['id']}/submit', body: {
-        'answers': [
-          for (var i = 0; i < _pertanyaan.length; i++) _jawaban[i],
-        ],
-      });
+      final respons = await ApiClient.post(
+        '/quizzes/${_quiz!['id']}/submit',
+        body: {
+          'answers': [for (var i = 0; i < _pertanyaan.length; i++) _jawaban[i]],
+        },
+      );
       if (!mounted) return;
 
       final data = respons['data'] as Map<String, dynamic>;
-      await _tampilkanHasil(data);
+      final lulus = data['lulus'] == true;
+      final koin = numDari(data['koin_diperoleh']);
+      final skor = data['skor'] ?? 0;
+
+      if (lulus && koin > 0) {
+        // Lulus dan dapat koin: ganti dialog lama dengan overlay konfeti.
+        hapticSukses();
+        tampilkanSuksesKonfeti(
+          context,
+          judul: 'Kuis Selesai',
+          penjelas:
+              'Skor $skor. +${formatKoin(koin)} koin masuk ke saldo koinmu.',
+        );
+      } else {
+        // Belum lulus / tanpa koin: dialog hasil tetap dipakai.
+        await _tampilkanHasil(data);
+      }
+      _tutupKuis();
       await _muatUlang();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -125,6 +246,7 @@ class _KuisScreenState extends State<KuisScreen> {
         await paksaLogout(context);
         return;
       }
+      hapticGagal();
       tampilkanSnackbar(context, e.errorPertama, galat: true);
       await _muatUlang();
     } finally {
@@ -134,7 +256,7 @@ class _KuisScreenState extends State<KuisScreen> {
 
   Future<void> _tampilkanHasil(Map<String, dynamic> data) {
     final lulus = data['lulus'] == true;
-    final koin = (data['koin_diperoleh'] ?? 0) as num;
+    final koin = numDari(data['koin_diperoleh']);
 
     return showDialog<void>(
       context: context,
@@ -146,8 +268,8 @@ class _KuisScreenState extends State<KuisScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Skor: ${data['skor']} (benar ${data['benar']} dari ${data['total']})',
-              style: const TextStyle(color: LivoraTheme.teks),
+              'Benar ${data['benar']} dari ${data['total']} soal. Skor ${data['skor']}.',
+              style: TextStyle(color: LivoraTheme.teks),
             ),
             const SizedBox(height: 8),
             Text(
@@ -156,7 +278,9 @@ class _KuisScreenState extends State<KuisScreen> {
                   : 'Koin tidak diperoleh kali ini. Coba lagi besok.',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: lulus && koin > 0 ? LivoraTheme.hijau : LivoraTheme.teksSekunder,
+                color: lulus && koin > 0
+                    ? LivoraTheme.hijau
+                    : LivoraTheme.teksSekunder,
               ),
             ),
           ],
@@ -164,7 +288,7 @@ class _KuisScreenState extends State<KuisScreen> {
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Oke'),
+            child: const Text('Mengerti'),
           ),
         ],
       ),
@@ -174,54 +298,180 @@ class _KuisScreenState extends State<KuisScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Kuis Harian')),
+      appBar: AppBar(
+        title: Text(_quiz == null ? 'Kuis Harian' : 'Kerjakan Kuis'),
+        leading: _quiz == null
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.arrow_back),
+                tooltip: 'Kembali ke daftar kuis',
+                onPressed: _tutupKuis,
+              ),
+      ),
       body: _memuat
-          ? const Memuat()
+          ? const BarisSkeleton(jumlahBaris: 3)
           : _galat != null
-              ? TampilanGalat(pesan: _galat!, onCobaLagi: _muatUlang)
-              : RefreshIndicator(
-                  onRefresh: _muatUlang,
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      if (_quiz == null)
-                        const TampilanKosong(
-                          ikon: Icons.quiz_outlined,
-                          pesan: 'Belum ada kuis harian tersedia saat ini.',
-                        )
-                      else ...[
-                        _kartuKuis(),
-                        const SizedBox(height: 16),
-                        ..._daftarPertanyaan(),
-                        if (!_sudahDikerjakan) ...[
-                          const SizedBox(height: 8),
-                          FilledButton(
-                            onPressed: _mengirim ? null : _kirimJawaban,
-                            child: _mengirim
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Text('Kirim Jawaban'),
-                          ),
-                        ],
-                      ],
-                      const SizedBox(height: 16),
-                      _kartuRiwayat(),
+          ? TampilanGalat(pesan: _galat!, onCobaLagi: _muatUlang)
+          : RefreshIndicator(
+              onRefresh: _muatUlang,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  if (_quiz == null)
+                    ..._tampilanDaftarKuis()
+                  else ...[
+                    _kartuKuis(),
+                    const SizedBox(height: 16),
+                    if (_pertanyaan.isEmpty)
+                      const TampilanKosong(
+                        ikon: Icons.quiz_outlined,
+                        pesan: 'Kuis ini belum punya soal. Coba kuis lain.',
+                      )
+                    else
+                      ..._daftarPertanyaan(),
+                    if (!_sudahDikerjakan) ...[
+                      const SizedBox(height: 8),
+                      FilledButton(
+                        onPressed: _mengirim ? null : _kirimJawaban,
+                        child: _mengirim
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Kirim Jawaban'),
+                      ),
                     ],
+                    const SizedBox(height: 16),
+                    _kartuRiwayat(),
+                  ],
+                ],
+              ),
+            ),
+    );
+  }
+
+  /// Daftar seluruh kuis aktif, masing-masing dengan tombol kerjakan.
+  List<Widget> _tampilanDaftarKuis() {
+    if (_daftarKuis.isEmpty) {
+      return const [
+        TampilanKosong(
+          ikon: Icons.quiz_outlined,
+          pesan: 'Belum ada kuis harian tersedia saat ini.',
+        ),
+      ];
+    }
+
+    return [
+      Text(
+        'Pilih kuis yang ingin kamu kerjakan',
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: LivoraTheme.teksSekunder,
+        ),
+      ),
+      const SizedBox(height: 10),
+      for (final item in _daftarKuis)
+        _kartuDaftarKuis(item as Map<String, dynamic>),
+      const SizedBox(height: 16),
+      _kartuRiwayat(),
+    ];
+  }
+
+  Widget _kartuDaftarKuis(Map<String, dynamic> kuis) {
+    final judul = (kuis['judul'] ?? 'Kuis Harian') as String;
+    final deskripsi = (kuis['deskripsi'] ?? '') as String;
+    final koin = numDari(kuis['koin_reward']);
+    final jumlahSoal = kuis['jumlah_soal'] ?? 0;
+    final selesai = kuis['already_attempted'] == true;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    judul,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: LivoraTheme.teks,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
+                ChipStatus(
+                  label: '+${formatKoin(koin)} koin',
+                  warna: LivoraTheme.hijau,
+                ),
+              ],
+            ),
+            if (deskripsi.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                deskripsi,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: LivoraTheme.teksSekunder,
+                  height: 1.5,
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Text(
+              '$jumlahSoal soal',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: LivoraTheme.teksPucat,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (selesai)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: LivoraTheme.hijauMuda,
+                  borderRadius: BorderRadius.circular(LivoraTheme.radiusKecil),
+                ),
+                child: Text(
+                  'Sudah dikerjakan hari ini, skor ${kuis['skor'] ?? 0}. '
+                  'Kembali lagi besok.',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: LivoraTheme.hijauTua,
+                    height: 1.5,
+                  ),
+                ),
+              )
+            else
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => _pilihKuis(kuis),
+                  child: const Text('Kerjakan'),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _kartuKuis() {
     final judul = (_quiz?['judul'] ?? 'Kuis Harian') as String;
     final deskripsi = (_quiz?['deskripsi'] ?? '') as String;
-    final koinReward = (_quiz?['koin_reward'] ?? 0) as num;
+    final koinReward = numDari(_quiz?['koin_reward']);
 
     return Card(
       child: Padding(
@@ -231,10 +481,14 @@ class _KuisScreenState extends State<KuisScreen> {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Kuis Hari Ini',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: LivoraTheme.teksSekunder),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: LivoraTheme.teksSekunder,
+                    ),
                   ),
                 ),
                 ChipStatus(
@@ -246,13 +500,21 @@ class _KuisScreenState extends State<KuisScreen> {
             const SizedBox(height: 8),
             Text(
               judul,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: LivoraTheme.teks),
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: LivoraTheme.teks,
+              ),
             ),
             if (deskripsi.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(
                 deskripsi,
-                style: const TextStyle(fontSize: 13, color: LivoraTheme.teksSekunder, height: 1.5),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: LivoraTheme.teksSekunder,
+                  height: 1.5,
+                ),
               ),
             ],
             if (_sudahDikerjakan) ...[
@@ -267,7 +529,11 @@ class _KuisScreenState extends State<KuisScreen> {
                 child: Text(
                   'Sudah dikerjakan hari ini - skor ${_attempt?['skor'] ?? 0}. '
                   'Kembali lagi besok untuk kuis baru.',
-                  style: const TextStyle(fontSize: 13, color: LivoraTheme.hijauTua, height: 1.5),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: LivoraTheme.hijauTua,
+                    height: 1.5,
+                  ),
                 ),
               ),
             ],
@@ -291,7 +557,7 @@ class _KuisScreenState extends State<KuisScreen> {
             children: [
               Text(
                 'Pertanyaan ${indeks + 1}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   color: LivoraTheme.hijauTua,
@@ -300,7 +566,7 @@ class _KuisScreenState extends State<KuisScreen> {
               const SizedBox(height: 6),
               Text(
                 (p['pertanyaan'] ?? '') as String,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w600,
                   color: LivoraTheme.teks,
@@ -327,7 +593,7 @@ class _KuisScreenState extends State<KuisScreen> {
                             dense: true,
                             title: Text(
                               '${entri.value}. $teksOpsi',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13.5,
                                 color: LivoraTheme.teks,
                               ),
@@ -349,7 +615,7 @@ class _KuisScreenState extends State<KuisScreen> {
     return KartuSection(
       judul: 'Riwayat Kuis',
       child: _riwayat.isEmpty
-          ? const Text(
+          ? Text(
               'Belum ada riwayat kuis.',
               style: TextStyle(fontSize: 13, color: LivoraTheme.teksSekunder),
             )
@@ -365,16 +631,19 @@ class _KuisScreenState extends State<KuisScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                ((item['quiz'] ?? const {})['judul'] ?? 'Kuis') as String,
-                                style: const TextStyle(
+                                ((item['quiz'] ?? const {})['judul'] ?? 'Kuis')
+                                    as String,
+                                style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
                                   color: LivoraTheme.teks,
                                 ),
                               ),
                               Text(
-                                formatTanggalWaktu(item['created_at'] as String?),
-                                style: const TextStyle(
+                                formatTanggalWaktu(
+                                  item['created_at'] as String?,
+                                ),
+                                style: TextStyle(
                                   fontSize: 11.5,
                                   color: LivoraTheme.teksSekunder,
                                 ),
@@ -385,7 +654,9 @@ class _KuisScreenState extends State<KuisScreen> {
                         const SizedBox(width: 8),
                         ChipStatus(
                           label: 'Skor ${item['skor'] ?? 0}',
-                          warna: item['lulus'] == true ? LivoraTheme.hijau : LivoraTheme.peringatan,
+                          warna: item['lulus'] == true
+                              ? LivoraTheme.hijau
+                              : LivoraTheme.peringatan,
                         ),
                       ],
                     ),

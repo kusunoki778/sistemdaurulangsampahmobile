@@ -3,17 +3,18 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../core/api_client.dart';
 import '../core/theme.dart';
-import '../widgets/ui.dart';
 
 /// Scan QR reward + konfirmasi pengambilan (LIVORA-REWARD: prefix).
 class ScanKonfirmasiRewardScreen extends StatefulWidget {
   const ScanKonfirmasiRewardScreen({super.key});
 
   @override
-  State<ScanKonfirmasiRewardScreen> createState() => _ScanKonfirmasiRewardScreenState();
+  State<ScanKonfirmasiRewardScreen> createState() =>
+      _ScanKonfirmasiRewardScreenState();
 }
 
-class _ScanKonfirmasiRewardScreenState extends State<ScanKonfirmasiRewardScreen> {
+class _ScanKonfirmasiRewardScreenState
+    extends State<ScanKonfirmasiRewardScreen> {
   final MobileScannerController _scanner = MobileScannerController();
   String? _token;
   bool _sedangKonfirmasi = false;
@@ -60,10 +61,12 @@ class _ScanKonfirmasiRewardScreenState extends State<ScanKonfirmasiRewardScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Reward: ${permintaan['reward']?['nama'] ?? 'Reward'}'),
+              Text(
+                'Reward: ${permintaan['reward']?['nama_reward'] ?? 'Reward'}',
+              ),
               const SizedBox(height: 8),
               Text(
-                'Berlaku ${expiresIn > 0 ? 'dalam ${expiresIn} detik' : 'kadaluarsa'}',
+                'Berlaku ${expiresIn > 0 ? '${(expiresIn / 60).ceil()} menit lagi' : 'kedaluwarsa'}',
                 style: const TextStyle(fontSize: 12, color: Colors.grey),
               ),
             ],
@@ -74,7 +77,9 @@ class _ScanKonfirmasiRewardScreenState extends State<ScanKonfirmasiRewardScreen>
               child: const Text('Batal'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: LivoraTheme.hijau),
+              style: FilledButton.styleFrom(
+            backgroundColor: LivoraTheme.hijauTombol,
+          ),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Ambil Reward'),
             ),
@@ -129,7 +134,7 @@ class _ScanKonfirmasiRewardScreenState extends State<ScanKonfirmasiRewardScreen>
                 children: [
                   CircularProgressIndicator(),
                   SizedBox(height: 16),
-                  Text('Sedang memverifikasi...'),
+                  Text('Sedang memeriksa QR...'),
                 ],
               ),
             )
@@ -148,7 +153,7 @@ class _ScanKonfirmasiRewardScreenState extends State<ScanKonfirmasiRewardScreen>
                     },
                     errorBuilder: (context, error) => Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Text(error?.toString() ?? 'Kamera tidak tersedia'),
+                      child: Text('Kamera tidak dapat diakses. Cek izin aplikasi.'),
                     ),
                   ),
                 ),
@@ -156,12 +161,9 @@ class _ScanKonfirmasiRewardScreenState extends State<ScanKonfirmasiRewardScreen>
                   color: Colors.black87,
                   padding: const EdgeInsets.all(16),
                   child: const Text(
-                    'Arahkan kamera ke QR reward Anda',
+                    'Arahkan kamera ke QR reward kamu',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 13.5,
-                    ),
+                    style: TextStyle(color: Colors.white, fontSize: 13.5),
                   ),
                 ),
               ],

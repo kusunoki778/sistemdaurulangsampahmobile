@@ -3,19 +3,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:livora_mobile/core/format.dart';
 
 void main() {
-  group('formatKoin (desimal 2 tanpa pembulatan)', () {
-    test('angka bulat tetap dua desimal', () {
-      expect(formatKoin(1250), '1.250,00');
+  group('formatKoin (bulat tanpa desimal)', () {
+    test('angka bulat tampil tanpa desimal', () {
+      expect(formatKoin(1250), '1.250');
+      expect(formatKoin(10), '10');
+      expect(formatKoin(999), '999');
     });
 
-    test('desimal dipertahankan', () {
+    test('desimal dipertahankan bila ada pecahan', () {
       expect(formatKoin(1250.5), '1.250,50');
       expect(formatKoin(0.05), '0,05');
       expect(formatKoin(99.99), '99,99');
+      expect(formatKoin('250.00'), '250');
     });
 
-    test('nol', () {
-      expect(formatKoin(0), '0,00');
+    test('nol tampil tanpa desimal', () {
+      expect(formatKoin(0), '0');
     });
   });
 
@@ -42,7 +45,7 @@ void main() {
 
   group('labelStatusReward', () {
     test('memetakan status ke Bahasa Indonesia', () {
-      expect(labelStatusReward('diproses'), 'Diproses');
+      expect(labelStatusReward('diproses'), 'Sedang Diproses');
       expect(labelStatusReward('kedaluwarsa'), 'Kedaluwarsa');
       expect(labelStatusReward('gagal'), 'Gagal');
     });

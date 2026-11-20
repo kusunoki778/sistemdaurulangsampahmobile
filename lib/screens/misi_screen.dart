@@ -5,6 +5,7 @@ import '../core/format.dart';
 import '../core/sesi.dart';
 import '../core/theme.dart';
 import '../widgets/ui.dart';
+import '../widgets/ui_sukses.dart';
 
 /// Misi: daftar misi aktif -> progress -> klaim hadiah koin.
 class MisiScreen extends StatefulWidget {
@@ -54,7 +55,12 @@ class _MisiScreenState extends State<MisiScreen> {
 
   Future<void> _klaim(Map<String, dynamic> misi) async {
     final id = misi['id'] as int;
-    final koin = (misi['koin_reward'] ?? 0) as num;
+    final koin = numDari(misi['koin_reward']);
+
+    // Semua misi, termasuk Login Harian, diklaim lewat endpoint yang sama.
+    // Server yang menentukan boleh atau tidaknya klaim berdasarkan kolom
+    // terakhir_klaim_tanggal pada mission_progress.
+    final jalur = '/missions/$id/claim';
 
     final konfirmasi = await showDialog<bool>(
       context: context,
@@ -80,9 +86,16 @@ class _MisiScreenState extends State<MisiScreen> {
 
     setState(() => _sedangKlaim.add(id));
     try {
-      final respons = await ApiClient.post('/missions/$id/claim');
+      final respons = await ApiClient.post(jalur);
       if (!mounted) return;
-      tampilkanSnackbar(context, respons['message'] ?? 'Hadiah misi berhasil diklaim.');
+      final pesan =
+          (respons['message'] ?? 'Hadiah misi sudah diterima.') as String;
+      hapticSukses();
+      tampilkanSuksesKonfeti(
+        context,
+        judul: 'Hadiah Misi Diterima',
+        penjelas: pesan,
+      );
       await _muatUlang();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -90,6 +103,7 @@ class _MisiScreenState extends State<MisiScreen> {
         await paksaLogout(context);
         return;
       }
+      hapticGagal();
       tampilkanSnackbar(context, e.errorPertama, galat: true);
       await _muatUlang();
     } finally {
@@ -102,37 +116,37 @@ class _MisiScreenState extends State<MisiScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Misi')),
       body: _memuat
-          ? const Memuat()
+          ? const BarisSkeleton(jumlahBaris: 3)
           : _galat != null
-              ? TampilanGalat(pesan: _galat!, onCobaLagi: _muatUlang)
-              : RefreshIndicator(
-                  onRefresh: _muatUlang,
-                  child: _misi.isEmpty
-                      ? ListView(
-                          children: const [
-                            SizedBox(height: 120),
-                            TampilanKosong(
-                              ikon: Icons.flag_outlined,
-                              pesan: 'Belum ada misi tersedia saat ini.',
-                            ),
-                          ],
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.all(16),
-                          itemCount: _misi.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 12),
-                          itemBuilder: (context, indeks) =>
-                              _kartuMisi(_misi[indeks] as Map<String, dynamic>),
+          ? TampilanGalat(pesan: _galat!, onCobaLagi: _muatUlang)
+          : RefreshIndicator(
+              onRefresh: _muatUlang,
+              child: _misi.isEmpty
+                  ? ListView(
+                      children: const [
+                        SizedBox(height: 120),
+                        TampilanKosong(
+                          ikon: Icons.flag_outlined,
+                          pesan: 'Belum ada misi tersedia saat ini.',
                         ),
-                ),
+                      ],
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: _misi.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      itemBuilder: (context, indeks) =>
+                          _kartuMisi(_misi[indeks] as Map<String, dynamic>),
+                    ),
+            ),
     );
   }
 
   Widget _kartuMisi(Map<String, dynamic> misi) {
     final id = misi['id'] as int;
-    final target = (misi['target_jumlah'] ?? 0) as num;
-    final progress = (misi['progress'] ?? 0) as num;
-    final koin = (misi['koin_reward'] ?? 0) as num;
+    final target = numDari(misi['target_jumlah']);
+    final progress = numDari(misi['progress']);
+    final koin = numDari(misi['koin_reward']);
     final status = (misi['status'] ?? 'ongoing') as String;
     final bisaKlaim = misi['can_claim'] == true;
     final selesai = misi['is_completed'] == true;
@@ -152,7 +166,7 @@ class _MisiScreenState extends State<MisiScreen> {
                 Expanded(
                   child: Text(
                     (misi['judul'] ?? '-') as String,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: LivoraTheme.teks,
@@ -169,7 +183,7 @@ class _MisiScreenState extends State<MisiScreen> {
             const SizedBox(height: 4),
             Text(
               (misi['deskripsi'] ?? '') as String,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 color: LivoraTheme.teksSekunder,
                 height: 1.5,
@@ -180,8 +194,8 @@ class _MisiScreenState extends State<MisiScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Progress ${_tampilAngka(progress)} / ${_tampilAngka(target)}',
-                  style: const TextStyle(
+                  'Kemajuan ${_tampilAngka(progress)} dari ${_tampilAngka(target)}',
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                     color: LivoraTheme.teksSekunder,
@@ -189,10 +203,10 @@ class _MisiScreenState extends State<MisiScreen> {
                 ),
                 ChipStatus(
                   label: status == 'claimed'
-                      ? 'Diklaim'
+                      ? 'Sudah Diambil'
                       : selesai
-                          ? 'Selesai'
-                          : 'Berlangsung',
+                      ? 'Selesai'
+                      : 'Sedang Berjalan',
                   warna: warnaStatus(status),
                 ),
               ],
@@ -204,7 +218,7 @@ class _MisiScreenState extends State<MisiScreen> {
                 value: persen,
                 minHeight: 8,
                 backgroundColor: LivoraTheme.garis,
-                valueColor: const AlwaysStoppedAnimation(LivoraTheme.hijau),
+                valueColor: AlwaysStoppedAnimation(LivoraTheme.hijau),
               ),
             ),
             if (bisaKlaim) ...[
@@ -217,7 +231,10 @@ class _MisiScreenState extends State<MisiScreen> {
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
                         )
                       : const Text('Klaim Hadiah'),
                 ),
@@ -229,6 +246,7 @@ class _MisiScreenState extends State<MisiScreen> {
     );
   }
 
-  String _tampilAngka(num nilai) =>
-      nilai == nilai.roundToDouble() ? nilai.round().toString() : formatKoin(nilai);
+  String _tampilAngka(num nilai) => nilai == nilai.roundToDouble()
+      ? nilai.round().toString()
+      : formatKoin(nilai);
 }

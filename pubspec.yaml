@@ -16,19 +16,34 @@ dependencies:
   shared_preferences: ^2.5.3
   # Pindai QR konfirmasi setor sampah (LIVORA-SETOR:...).
   mobile_scanner: ^7.1.2
-  # Generate QR kupon reward yang bisa ditampilkan layar atau diunduh.
-  qr_flutter: ^4.1.0
   # Buka URL eksternal (Midtrans Snap redirect).
   url_launcher: ^6.3.0
-  # Unduh struk reward/top-up sebagai gambar (screenshot layar).
-  screenshot: ^2.3.0
+  # Sign-in Google (ID token dikirim ke backend /auth/google).
+  google_sign_in: ^6.2.1
+  # Notifikasi sistem HP (FCM): token perangkat + push dari backend.
+  firebase_core: ^4.2.0
+  firebase_messaging: ^16.2.0
 
   cupertino_icons: ^1.0.8
+  # Pilih foto profil dari galeri atau kamera.
+  image_picker: ^1.1.2
+  flutter_secure_storage: ^11.2.0
+  flutter_local_notifications: ^22.3.3
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  # Ganti icon launcher aplikasi (icon Flutter default -> icon Livora).
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  image_path: "assets/icon/icon_livora.png"
+  android: true
+  adaptive_icon_background: "#2E7D32"
+  adaptive_icon_foreground: "assets/icon/icon_livora_fg.png"
+  remove_alpha_ios: true
+  ios: true
 
 flutter:
   uses-material-design: true

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../widgets/ui.dart';
+import '../../widgets/ui_sukses.dart';
 
 /// Lupa kata sandi: dua langkah.
 /// 1) Kirim permintaan reset ke email.
@@ -39,10 +40,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     setState(() => _memproses = true);
     try {
-      final respons = await ApiClient.post('/auth/forgot-password', body: {
-        'email': _emailController.text.trim(),
-      });
+      final respons = await ApiClient.post(
+        '/auth/forgot-password',
+        body: {'email': _emailController.text.trim()},
+      );
       if (!mounted) return;
+      hapticSukses();
       tampilkanSnackbar(
         context,
         respons['message'] ?? 'Tautan reset telah dikirim ke email Anda.',
@@ -50,6 +53,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       setState(() => _langkahReset = true);
     } on ApiException catch (e) {
       if (!mounted) return;
+      hapticGagal();
       tampilkanSnackbar(context, e.errorPertama, galat: true);
     } finally {
       if (mounted) setState(() => _memproses = false);
@@ -61,17 +65,25 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     setState(() => _memproses = true);
     try {
-      final respons = await ApiClient.post('/auth/reset-password', body: {
-        'email': _emailController.text.trim(),
-        'token': _tokenController.text.trim(),
-        'password': _sandiController.text,
-        'password_confirmation': _konfirmasiController.text,
-      });
+      final respons = await ApiClient.post(
+        '/auth/reset-password',
+        body: {
+          'email': _emailController.text.trim(),
+          'token': _tokenController.text.trim(),
+          'password': _sandiController.text,
+          'password_confirmation': _konfirmasiController.text,
+        },
+      );
       if (!mounted) return;
-      tampilkanSnackbar(context, respons['message'] ?? 'Kata sandi berhasil diubah.');
+      hapticSukses();
+      tampilkanSnackbar(
+        context,
+        respons['message'] ?? 'Kata sandi berhasil diubah.',
+      );
       Navigator.popUntil(context, (route) => route.isFirst);
     } on ApiException catch (e) {
       if (!mounted) return;
+      hapticGagal();
       tampilkanSnackbar(context, e.errorPertama, galat: true);
     } finally {
       if (mounted) setState(() => _memproses = false);
@@ -95,27 +107,40 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(Icons.lock_reset_outlined, size: 48, color: LivoraTheme.hijau),
+          Icon(
+            Icons.lock_reset_outlined,
+            size: 48,
+            color: LivoraTheme.hijau,
+          ),
           const SizedBox(height: 16),
-          const Text(
-            'Masukkan email akunmu',
+          Text(
+            'Masukkan email atau username akunmu',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: LivoraTheme.teks),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: LivoraTheme.teks,
+            ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Kami akan mengirim tautan berisi token untuk mengatur ulang kata sandi.',
+          Text(
+            'Kami akan mengirim kode verifikasi 6 digit ke email akunmu.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13.5, color: LivoraTheme.teksSekunder, height: 1.5),
+            style: TextStyle(
+              fontSize: 13.5,
+              color: LivoraTheme.teksSekunder,
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 24),
           TextFormField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'Email'),
+            decoration: const InputDecoration(labelText: 'Email / Username'),
             validator: (nilai) {
-              if (nilai == null || nilai.trim().isEmpty) return 'Email wajib diisi';
-              if (!nilai.contains('@')) return 'Format email tidak valid';
+              if (nilai == null || nilai.trim().isEmpty) {
+                return 'Email atau username wajib diisi';
+              }
               return null;
             },
           ),
@@ -126,7 +151,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: Colors.white,
+                    ),
                   )
                 : const Text('Kirim Tautan Reset'),
           ),
@@ -141,21 +169,39 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'Atur ulang kata sandi',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: LivoraTheme.teks),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: LivoraTheme.teks,
+            ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Buka tautan yang dikirim ke email, salin token di dalamnya, lalu tempel di bawah.',
-            style: TextStyle(fontSize: 13.5, color: LivoraTheme.teksSekunder, height: 1.5),
+          Text(
+            'Buka email dari Livora, lihat kode 6 digitnya, lalu masukkan di bawah.',
+            style: TextStyle(
+              fontSize: 13.5,
+              color: LivoraTheme.teksSekunder,
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 24),
           TextFormField(
             controller: _tokenController,
-            decoration: const InputDecoration(labelText: 'Token dari Email'),
-            validator: (nilai) =>
-                (nilai == null || nilai.trim().isEmpty) ? 'Token wajib diisi' : null,
+            keyboardType: TextInputType.number,
+            maxLength: 6,
+            decoration: const InputDecoration(
+              labelText: 'Kode 6 Digit dari Email',
+              counterText: '',
+            ),
+            validator: (nilai) {
+              if (nilai == null || nilai.trim().isEmpty) {
+                return 'Kode wajib diisi';
+              }
+              if (nilai.trim().length != 6) return 'Kode harus 6 angka';
+              return null;
+            },
           ),
           const SizedBox(height: 16),
           TextFormField(
@@ -166,7 +212,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               helperText: 'Minimal 8 karakter',
             ),
             validator: (nilai) {
-              if (nilai == null || nilai.isEmpty) return 'Kata sandi wajib diisi';
+              if (nilai == null || nilai.isEmpty) {
+                return 'Kata sandi wajib diisi';
+              }
               if (nilai.length < 8) return 'Minimal 8 karakter';
               return null;
             },
@@ -177,9 +225,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             obscureText: true,
             textInputAction: TextInputAction.done,
             onFieldSubmitted: (_) => _memproses ? null : _resetSandi(),
-            decoration: const InputDecoration(labelText: 'Ulangi Kata Sandi Baru'),
+            decoration: const InputDecoration(
+              labelText: 'Ulangi Kata Sandi Baru',
+            ),
             validator: (nilai) {
-              if (nilai != _sandiController.text) return 'Konfirmasi tidak sama';
+              if (nilai != _sandiController.text) {
+                return 'Konfirmasi tidak sama';
+              }
               return null;
             },
           ),
@@ -190,7 +242,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: Colors.white,
+                    ),
                   )
                 : const Text('Simpan Kata Sandi Baru'),
           ),

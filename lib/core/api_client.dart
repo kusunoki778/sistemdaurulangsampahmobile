@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -51,6 +52,11 @@ class ApiClient {
 
   static const String _tokenKey = 'livora_token';
 
+  /// Token sesi disimpan di secure storage (Android Keystore / iOS Keychain),
+  /// bukan SharedPreferences biasa. SharedPreferences hanya dipakai untuk
+  /// memigrasikan sesi lama lalu dibersihkan.
+  static const FlutterSecureStorage _secure = FlutterSecureStorage();
+
   // Render free punya cold start ~50-60 detik, jadi timeout longgar.
   static const Duration _timeout = Duration(seconds: 90);
 
@@ -58,19 +64,49 @@ class ApiClient {
 
   static Future<String?> getToken() async {
     if (_tokenCache != null) return _tokenCache;
+
+    String? token;
+    try {
+      token = await _secure.read(key: _tokenKey);
+    } catch (_) {
+      token = null;
+    }
+    if (token != null && token.isNotEmpty) {
+      _tokenCache = token;
+      return token;
+    }
+
+    // Migrasi sekali jalan untuk pengguna yang sudah login di versi lama.
     final prefs = await SharedPreferences.getInstance();
-    _tokenCache = prefs.getString(_tokenKey);
-    return _tokenCache;
+    final lama = prefs.getString(_tokenKey);
+    if (lama == null || lama.isEmpty) return null;
+
+    _tokenCache = lama;
+    try {
+      await _secure.write(key: _tokenKey, value: lama);
+      await prefs.remove(_tokenKey);
+    } catch (_) {
+      // Gagal menulis secure storage: sesi tetap jalan sampai aplikasi
+      // ditutup, dan pengguna diminta login lagi pada pembukaan berikutnya.
+    }
+    return lama;
   }
 
   static Future<void> setToken(String? token) async {
     _tokenCache = (token == null || token.isEmpty) ? null : token;
-    final prefs = await SharedPreferences.getInstance();
-    if (_tokenCache == null) {
-      await prefs.remove(_tokenKey);
-    } else {
-      await prefs.setString(_tokenKey, _tokenCache!);
+    try {
+      if (_tokenCache == null) {
+        await _secure.delete(key: _tokenKey);
+      } else {
+        await _secure.write(key: _tokenKey, value: _tokenCache!);
+      }
+    } catch (_) {
+      // Jangan gagalkan alur login/logout hanya karena keystore perangkat
+      // bermasalah. Cache di memori tetap konsisten untuk sesi berjalan.
     }
+    // Bersihkan salinan lama dari penyimpanan tidak terenkripsi.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_tokenKey);
   }
 
   static Future<bool> punyaSesi() async {
@@ -78,39 +114,45 @@ class ApiClient {
     return token != null && token.isNotEmpty;
   }
 
-  static Future<dynamic> get(
-    String path, {
-    Map<String, String>? query,
-  }) =>
+  static Future<dynamic> get(String path, {Map<String, String>? query}) =>
       _kirim('GET', path, query: query);
 
-  static Future<dynamic> post(String path, {Map<String, dynamic>? body}) =>
-      _kirim('POST', path, body: body);
+  static Future<dynamic> post(
+    String path, {
+    Map<String, dynamic>? body,
+    Duration? timeout,
+  }) =>
+      _kirim('POST', path, body: body, timeout: timeout);
 
   static Future<dynamic> put(String path, {Map<String, dynamic>? body}) =>
       _kirim('PUT', path, body: body);
 
-  static Future<dynamic> delete(String path) => _kirim('DELETE', path);
+  static Future<dynamic> delete(String path, {Map<String, dynamic>? body}) =>
+      _kirim('DELETE', path, body: body);
 
-  static Future<dynamic> _kirim(
-    String method,
-    String path, {
-    Map<String, dynamic>? body,
-    Map<String, String>? query,
-  }) async {
-    final uri = Uri.parse('$baseUrl$path').replace(queryParameters: query);
+  /// Upload file multipart (mis. foto profil).
+  /// [namaFile] membantu server menentukan ekstensi yang benar.
+  static Future<dynamic> postFile(
+    String path,
+    String field,
+    String filePath,
+    String namaFile,
+  ) async {
+    final uri = Uri.parse('$baseUrl$path');
     final token = await getToken();
 
-    final headers = <String, String>{
-      'Accept': 'application/json',
-      if (body != null) 'Content-Type': 'application/json',
-      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
-    };
+    final request = http.MultipartRequest('POST', uri)
+      ..headers.addAll({
+        'Accept': 'application/json',
+        'ngrok-skip-browser-warning': 'livora-mobile',
+        if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+      })
+      ..files.add(
+        await http.MultipartFile.fromPath(field, filePath, filename: namaFile),
+      );
 
     http.Response response;
     try {
-      final request = http.Request(method, uri)..headers.addAll(headers);
-      if (body != null) request.body = jsonEncode(body);
       response = await http.Response.fromStream(
         await request.send().timeout(_timeout),
       );
@@ -120,9 +162,58 @@ class ApiClient {
         'Server tidak merespons. Coba lagi beberapa saat (server mungkin sedang cold start).',
       );
     } catch (_) {
-      throw ApiException(0, 'Tidak dapat terhubung ke server. Periksa koneksi internet.');
+      throw ApiException(
+        0,
+        'Tidak dapat terhubung ke server. Periksa koneksi internet.',
+      );
     }
 
+    return _bacaRespons(response);
+  }
+
+  static Future<dynamic> _kirim(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+    Map<String, String>? query,
+    Duration? timeout,
+  }) async {
+    final uri = Uri.parse('$baseUrl$path').replace(queryParameters: query);
+    final token = await getToken();
+
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      // Lewati halaman interstitial "You are about to visit..." pada URL
+      // ngrok free (diabaikan oleh host lain seperti Render).
+      'ngrok-skip-browser-warning': 'livora-mobile',
+      if (body != null) 'Content-Type': 'application/json',
+      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+
+    http.Response response;
+    try {
+      final request = http.Request(method, uri)..headers.addAll(headers);
+      if (body != null) request.body = jsonEncode(body);
+      response = await http.Response.fromStream(
+        await request.send().timeout(timeout ?? _timeout),
+      );
+    } on TimeoutException {
+      throw ApiException(
+        0,
+        'Server tidak merespons. Coba lagi beberapa saat (server mungkin sedang cold start).',
+      );
+    } catch (_) {
+      throw ApiException(
+        0,
+        'Tidak dapat terhubung ke server. Periksa koneksi internet.',
+      );
+    }
+
+    return _bacaRespons(response);
+  }
+
+  /// Ubah respons http jadi JSON envelope atau lempar ApiException.
+  static dynamic _bacaRespons(http.Response response) {
     Map<String, dynamic> json;
     try {
       json = jsonDecode(response.body) as Map<String, dynamic>;

@@ -1,44 +1,271 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Tema Livora: Material 3 flat, hijau #16a34a, Plus Jakarta Sans,
-/// radius konsisten 8/12/16, tanpa elevasi (bayangan).
+/// Notifier pilihan tampilan: didengar MaterialApp agar tema berganti segera
+/// setelah member memilih terang, gelap, atau ikut sistem.
+final ValueNotifier<ModeTampilan> modeTampilanBerubah = ValueNotifier(
+  ModeTampilan.sistem,
+);
+
+/// Palet Livora untuk satu mode tampilan.
+///
+/// Nilai terang dipertahankan sama dengan desain sebelumnya. Nilai gelap
+/// memakai latar hijau-hitam dengan aksen hijau terang agar teks tetap
+/// terbaca dan karakter lingkungan Livora tidak hilang.
+class _Palet {
+  const _Palet({
+    required this.hijau,
+    required this.hijauTombol,
+    required this.hijauHero,
+    required this.hijauTua,
+    required this.kartuHijauTua,
+    required this.diAtasPutih,
+    required this.hijauMuda,
+    required this.koin,
+    required this.koinLatar,
+    required this.koinTeks,
+    required this.diAtasKoin,
+    required this.teks,
+    required this.teksSekunder,
+    required this.teksPucat,
+    required this.teksKartuHijau,
+    required this.garis,
+    required this.latar,
+    required this.permukaan,
+    required this.bahaya,
+    required this.bahayaMuda,
+    required this.peringatan,
+    required this.info,
+    required this.snackBar,
+  });
+
+  final Color hijau;
+  final Color hijauTombol;
+  final Color hijauHero;
+  final Color hijauTua;
+  final Color kartuHijauTua;
+  final Color diAtasPutih;
+  final Color hijauMuda;
+  final Color koin;
+  final Color koinLatar;
+  final Color koinTeks;
+  final Color diAtasKoin;
+  final Color teks;
+  final Color teksSekunder;
+  final Color teksPucat;
+  final Color teksKartuHijau;
+  final Color garis;
+  final Color latar;
+  final Color permukaan;
+  final Color bahaya;
+  final Color bahayaMuda;
+  final Color peringatan;
+  final Color info;
+  final Color snackBar;
+}
+
+const _terang = _Palet(
+  hijau: Color(0xFF2E7D32),
+  hijauTombol: Color(0xFF2E7D32),
+  hijauHero: Color(0xFF23632A),
+  hijauTua: Color(0xFF1E4B21),
+  kartuHijauTua: Color(0xFF1E4B21),
+  diAtasPutih: Color(0xFF1E4B21),
+  hijauMuda: Color(0xFFEBF3EB),
+  koin: Color(0xFFF9A825),
+  koinLatar: Color(0xFFFFF2D2),
+  koinTeks: Color(0xFF8A5B00),
+  diAtasKoin: Color(0xFF3E2A00),
+  teks: Color(0xFF17291A),
+  teksSekunder: Color(0xFF5C6B5F),
+  teksPucat: Color(0xFF9AAB9D),
+  teksKartuHijau: Color(0xFFA9CBA9),
+  garis: Color(0xFFE4EAE3),
+  latar: Color(0xFFF3F5F2),
+  permukaan: Colors.white,
+  bahaya: Color(0xFFC62828),
+  bahayaMuda: Color(0xFFFBEDEC),
+  peringatan: Color(0xFFEF6C00),
+  info: Color(0xFF2563EB),
+  snackBar: Color(0xFF17291A),
+);
+
+const _gelap = _Palet(
+  hijau: Color(0xFF7BD489),
+  hijauTombol: Color(0xFF357F3B),
+  hijauHero: Color(0xFF142A18),
+  hijauTua: Color(0xFFA9E0B0),
+  kartuHijauTua: Color(0xFF1B3A22),
+  diAtasPutih: Color(0xFF1E4B21),
+  hijauMuda: Color(0xFF1E3324),
+  koin: Color(0xFFFFC857),
+  koinLatar: Color(0xFF3A2E12),
+  koinTeks: Color(0xFFFFD37A),
+  diAtasKoin: Color(0xFF3E2A00),
+  teks: Color(0xFFE9F1E9),
+  teksSekunder: Color(0xFFB2C2B5),
+  teksPucat: Color(0xFF84968A),
+  teksKartuHijau: Color(0xFFBFD8C2),
+  garis: Color(0xFF2A382E),
+  latar: Color(0xFF0F1611),
+  permukaan: Color(0xFF17211A),
+  bahaya: Color(0xFFFF6B6B),
+  bahayaMuda: Color(0xFF3A1A1A),
+  peringatan: Color(0xFFFFA94D),
+  info: Color(0xFF74A8FF),
+  snackBar: Color(0xFF24352A),
+);
+
+/// Pilihan tampilan yang bisa diatur member dari halaman Pengaturan.
+enum ModeTampilan {
+  /// Ikut pengaturan terang/gelap milik HP.
+  sistem,
+
+  /// Selalu terang.
+  terang,
+
+  /// Selalu gelap.
+  gelap,
+}
+
+/// Tema Livora.
+///
+/// Warna dibaca lewat getter agar satu nama token bisa menyesuaikan mode
+/// terang dan gelap tanpa mengganti ratusan pemakaian di layar. Mode aktif
+/// diatur dari [MaterialApp.builder] setiap kali tema sistem berubah.
 class LivoraTheme {
   LivoraTheme._();
 
-  static const Color hijau = Color(0xFF16A34A);
-  static const Color hijauTua = Color(0xFF15803D);
-  static const Color hijauMuda = Color(0xFFF0FDF4);
-  static const Color teks = Color(0xFF0F172A);
-  static const Color teksSekunder = Color(0xFF64748B);
-  static const Color teksPucat = Color(0xFF94A3B8);
-  static const Color garis = Color(0xFFE2E8F0);
-  static const Color latar = Color(0xFFF8FAFC);
-  static const Color permukaan = Colors.white;
-  static const Color bahaya = Color(0xFFDC2626);
-  static const Color peringatan = Color(0xFFD97706);
-  static const Color info = Color(0xFF2563EB);
+  static Brightness _mode = Brightness.light;
+
+  /// Kunci penyimpanan pilihan tampilan di SharedPreferences.
+  static const String kunciModeTampilan = 'mode_tampilan';
+
+  /// Nilai [ThemeMode] untuk dipasang di MaterialApp.
+  static ThemeMode themeMode(ModeTampilan mode) {
+    switch (mode) {
+      case ModeTampilan.terang:
+        return ThemeMode.light;
+      case ModeTampilan.gelap:
+        return ThemeMode.dark;
+      case ModeTampilan.sistem:
+        return ThemeMode.system;
+    }
+  }
+
+  /// Baca pilihan tampilan tersimpan. Tanpa pilihan tersimpan, pakai sistem.
+  static Future<ModeTampilan> bacaModeTampilan() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return _dariTeks(prefs.getString(kunciModeTampilan));
+    } catch (_) {
+      // Penyimpanan gagal dibaca bukan alasan menggagalkan aplikasi.
+      return ModeTampilan.sistem;
+    }
+  }
+
+  /// Simpan pilihan tampilan lalu beri tahu aplikasi agar langsung berganti.
+  static Future<void> simpanModeTampilan(ModeTampilan mode) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(kunciModeTampilan, mode.name);
+    } catch (_) {
+      // Gagal menyimpan tidak boleh memblokir perubahan tampilan.
+    }
+    modeTampilanBerubah.value = mode;
+  }
+
+  static ModeTampilan _dariTeks(String? teks) {
+    switch (teks) {
+      case 'terang':
+        return ModeTampilan.terang;
+      case 'gelap':
+        return ModeTampilan.gelap;
+      default:
+        return ModeTampilan.sistem;
+    }
+  }
+
+  /// Dipanggil sebelum subtree dibangun ulang saat mode sistem berubah.
+  static void gunakan(Brightness brightness) {
+    _mode = brightness;
+  }
+
+  static _Palet get _p => _mode == Brightness.dark ? _gelap : _terang;
+
+  // Hijau solid, ikon, indikator, dan aksen teks.
+  static Color get hijau => _p.hijau;
+  // Latar tombol utama, tetap gelap agar teks putih terbaca di dua mode.
+  static Color get hijauTombol => _p.hijauTombol;
+  // Hero solid, header beranda/halaman.
+  static Color get hijauHero => _p.hijauHero;
+  // Hijau tua, teks kontras di atas terang.
+  static Color get hijauTua => _p.hijauTua;
+  // Kartu hijau tua di dalam hero, teksnya putih.
+  static Color get kartuHijauTua => _p.kartuHijauTua;
+  // Teks hijau tua untuk tombol putih.
+  static Color get diAtasPutih => _p.diAtasPutih;
+  // Hijau sangat muda, latar ikon/lencana status.
+  static Color get hijauMuda => _p.hijauMuda;
+  // Aksen kuning koin (satu-satunya aksen).
+  static Color get koin => _p.koin;
+  static Color get koinLatar => _p.koinLatar;
+  static Color get koinTeks => _p.koinTeks;
+  static Color get diAtasKoin => _p.diAtasKoin;
+  // Netral.
+  static Color get teks => _p.teks;
+  static Color get teksSekunder => _p.teksSekunder;
+  static Color get teksPucat => _p.teksPucat;
+  static Color get teksKartuHijau => _p.teksKartuHijau;
+  static Color get garis => _p.garis;
+  static Color get latar => _p.latar;
+  static Color get permukaan => _p.permukaan;
+  static Color get bahaya => _p.bahaya;
+  static Color get bahayaMuda => _p.bahayaMuda;
+  static Color get peringatan => _p.peringatan;
+  static Color get info => _p.info;
+  static Color get snackBar => _p.snackBar;
 
   static const double radiusKecil = 8;
   static const double radiusSedang = 12;
   static const double radiusBesar = 16;
+  static const double radiusXl = 22;
+
+  /// Bayangan halus untuk kartu premium (ganti border tua).
+  static List<BoxShadow> bayanganKartu([Color? warna]) {
+    final gelap = _mode == Brightness.dark;
+    return [
+      BoxShadow(
+        color: gelap
+            ? Colors.black.withValues(alpha: 0.38)
+            : (warna ?? const Color(0xFF17291A)).withValues(alpha: 0.06),
+        blurRadius: gelap ? 18 : 14,
+        offset: const Offset(0, 4),
+      ),
+    ];
+  }
 
   static const String fontFamily = 'PlusJakartaSans';
 
-  static ThemeData get light {
+  static ThemeData get light => _tema(_terang, Brightness.light);
+
+  static ThemeData get dark => _tema(_gelap, Brightness.dark);
+
+  static ThemeData _tema(_Palet p, Brightness brightness) {
     final skema = ColorScheme.fromSeed(
-      seedColor: hijau,
-      brightness: Brightness.light,
+      seedColor: p.hijau,
+      brightness: brightness,
     );
 
     return ThemeData(
       useMaterial3: true,
       fontFamily: fontFamily,
       colorScheme: skema,
-      scaffoldBackgroundColor: latar,
+      scaffoldBackgroundColor: p.latar,
       splashFactory: InkSplash.splashFactory,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: permukaan,
-        foregroundColor: teks,
+      appBarTheme: AppBarTheme(
+        backgroundColor: p.permukaan,
+        foregroundColor: p.teks,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
@@ -46,23 +273,23 @@ class LivoraTheme {
           fontFamily: fontFamily,
           fontSize: 17,
           fontWeight: FontWeight.w700,
-          color: teks,
+          color: p.teks,
         ),
-        shape: Border(bottom: BorderSide(color: garis)),
+        shape: Border(bottom: BorderSide(color: p.garis)),
       ),
       cardTheme: CardThemeData(
-        color: permukaan,
+        color: p.permukaan,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusBesar),
-          side: const BorderSide(color: garis),
+          side: BorderSide(color: p.garis),
         ),
       ),
-      dividerTheme: const DividerThemeData(color: garis, thickness: 1, space: 1),
+      dividerTheme: DividerThemeData(color: p.garis, thickness: 1, space: 1),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: hijau,
+          backgroundColor: p.hijauTombol,
           foregroundColor: Colors.white,
           elevation: 0,
           minimumSize: const Size(64, 46),
@@ -79,11 +306,11 @@ class LivoraTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: hijauTua,
+          foregroundColor: p.hijauTua,
           elevation: 0,
           minimumSize: const Size(64, 46),
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          side: const BorderSide(color: hijau),
+          side: BorderSide(color: p.hijau),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(radiusSedang),
           ),
@@ -96,7 +323,7 @@ class LivoraTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: hijauTua,
+          foregroundColor: p.hijauTua,
           textStyle: const TextStyle(
             fontFamily: fontFamily,
             fontSize: 14,
@@ -106,37 +333,40 @@ class LivoraTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: permukaan,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        fillColor: p.permukaan,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusSedang),
-          borderSide: const BorderSide(color: garis),
+          borderSide: BorderSide(color: p.garis),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusSedang),
-          borderSide: const BorderSide(color: garis),
+          borderSide: BorderSide(color: p.garis),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusSedang),
-          borderSide: const BorderSide(color: hijau, width: 1.5),
+          borderSide: BorderSide(color: p.hijau, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusSedang),
-          borderSide: const BorderSide(color: bahaya),
+          borderSide: BorderSide(color: p.bahaya),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusSedang),
-          borderSide: const BorderSide(color: bahaya, width: 1.5),
+          borderSide: BorderSide(color: p.bahaya, width: 1.5),
         ),
-        labelStyle: const TextStyle(
+        labelStyle: TextStyle(
           fontFamily: fontFamily,
           fontSize: 14,
-          color: teksSekunder,
+          color: p.teksSekunder,
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: permukaan,
-        indicatorColor: hijauMuda,
+        backgroundColor: p.permukaan,
+        indicatorColor: p.hijauMuda,
         elevation: 0,
         height: 64,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -145,39 +375,37 @@ class LivoraTheme {
             fontFamily: fontFamily,
             fontSize: 11.5,
             fontWeight: terpilih ? FontWeight.w700 : FontWeight.w500,
-            color: terpilih ? hijauTua : teksSekunder,
+            color: terpilih ? p.hijauTua : p.teksSekunder,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final terpilih = states.contains(WidgetState.selected);
-          return IconThemeData(
-            color: terpilih ? hijauTua : teksSekunder,
-          );
+          return IconThemeData(color: terpilih ? p.hijauTua : p.teksSekunder);
         }),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: permukaan,
+        backgroundColor: p.permukaan,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusBesar),
-          side: const BorderSide(color: garis),
+          side: BorderSide(color: p.garis),
         ),
-        titleTextStyle: const TextStyle(
+        titleTextStyle: TextStyle(
           fontFamily: fontFamily,
           fontSize: 17,
           fontWeight: FontWeight.w700,
-          color: teks,
+          color: p.teks,
         ),
         contentTextStyle: TextStyle(
           fontFamily: fontFamily,
           fontSize: 14,
           height: 1.5,
-          color: teksSekunder,
+          color: p.teksSekunder,
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: teks,
+        backgroundColor: p.snackBar,
         contentTextStyle: const TextStyle(
           fontFamily: fontFamily,
           fontSize: 13.5,
@@ -189,22 +417,24 @@ class LivoraTheme {
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return hijau;
+          if (states.contains(WidgetState.selected)) return p.hijauTombol;
           return null;
         }),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusKecil),
         ),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: hijau),
-      radioTheme: RadioThemeData(fillColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.selected)) return hijau;
-        return teksPucat;
-      })),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: permukaan,
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: p.hijau),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return p.hijauTombol;
+          return p.teksPucat;
+        }),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: p.permukaan,
         elevation: 0,
-        shape: RoundedRectangleBorder(
+        shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(radiusBesar)),
         ),
       ),

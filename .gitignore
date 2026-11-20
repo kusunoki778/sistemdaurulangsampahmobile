@@ -1,4 +1,4 @@
-# Miscellaneous
+﻿# Miscellaneous
 *.class
 *.log
 *.pyc
@@ -43,3 +43,11 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Signing Android (RAHASIA - jangan di-commit)
+key.properties
+*.jks
+*.keystore
+
+# Berkas APK hasil build dibagikan terpisah
+/dist/*.apk

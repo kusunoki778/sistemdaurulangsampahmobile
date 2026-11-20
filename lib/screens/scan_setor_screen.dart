@@ -59,9 +59,13 @@ class _ScanSetorScreenState extends State<ScanSetorScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.no_photography_outlined, size: 44, color: LivoraTheme.peringatan),
+                      Icon(
+                        Icons.no_photography_outlined,
+                        size: 44,
+                        color: LivoraTheme.peringatan,
+                      ),
                       const SizedBox(height: 12),
-                      const Text(
+                      Text(
                         'Kamera tidak dapat diakses. Izinkan akses kamera di pengaturan, '
                         'atau gunakan input kode manual di tab Setor.',
                         textAlign: TextAlign.center,
@@ -97,7 +101,10 @@ class _ScanSetorScreenState extends State<ScanSetorScreen> {
             bottom: 48,
             child: Center(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.6),
                   borderRadius: BorderRadius.circular(LivoraTheme.radiusSedang),

@@ -1,17 +1,18 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../core/api_client.dart';
 import '../core/format.dart';
 import '../core/sesi.dart';
 import '../core/theme.dart';
 import '../widgets/ui.dart';
-import 'chat_screen.dart';
 import 'kuis_screen.dart';
 import 'misi_screen.dart';
-import 'topup_screen.dart';
-import 'wallet_screen.dart';
+import 'notifikasi_screen.dart';
 
-/// Beranda: sapaan, saldo koin (desimal 2), stat dampak, dan aksi cepat.
+/// Beranda, dashboard ringkas: hero saldo, pintasan 1 baris, kartu misi
+/// hari ini, lalu dampak. Prinsip: CTA utama (Setor) paling menonjol.
+/// Klaim hadiah harian sekarang lewat halaman Misi, jadi beranda tidak lagi
+/// memasang popup kalender 7 hari.
 class BerandaScreen extends StatefulWidget {
   const BerandaScreen({super.key, required this.pindahTab});
 
@@ -25,13 +26,23 @@ class BerandaScreen extends StatefulWidget {
 class _BerandaScreenState extends State<BerandaScreen> {
   Map<String, dynamic>? _user;
   Map<String, dynamic>? _wallet;
+  Map<String, dynamic>? _misiBeranda;
   bool _memuat = true;
   String? _galat;
+  int _jumlahNotifikasiBaru = 0;
 
   @override
   void initState() {
     super.initState();
     _muatUlang();
+  }
+
+  String get _sapaan {
+    final jam = DateTime.now().hour;
+    if (jam < 11) return 'Selamat pagi';
+    if (jam < 15) return 'Selamat siang';
+    if (jam < 18) return 'Selamat sore';
+    return 'Selamat malam';
   }
 
   Future<void> _muatUlang() async {
@@ -44,11 +55,19 @@ class _BerandaScreenState extends State<BerandaScreen> {
       final hasil = await Future.wait([
         ApiClient.get('/auth/me'),
         ApiClient.get('/wallet'),
+        ApiClient.get('/transaksi-koin'),
+        ApiClient.get('/permintaan-reward'),
+        bacaNotifikasiTerlihat(),
+        // Gagal fetch misi tidak boleh menggagalkan seluruh beranda, jadi
+        // error-nya ditangkap sendiri di sini.
+        ApiClient.get('/missions').catchError((_) => const {}),
       ]);
       if (!mounted) return;
       setState(() {
         _user = (hasil[0]['data']?['user'] ?? const {}) as Map<String, dynamic>;
         _wallet = (hasil[1]['data'] ?? const {}) as Map<String, dynamic>;
+        _jumlahNotifikasiBaru = _hitungBaru(hasil[2], hasil[3], hasil[4]);
+        _misiBeranda = _misiUtama(hasil[5]);
         _memuat = false;
       });
     } on ApiException catch (e) {
@@ -64,128 +83,286 @@ class _BerandaScreenState extends State<BerandaScreen> {
     }
   }
 
+  /// Hitung aktivitas (koin + reward) yang lebih baru dari pembukaan
+  /// notifikasi terakhir. Gagal hitung = 0, jangan ganggu beranda.
+  int _hitungBaru(dynamic koinResp, dynamic rewardResp, dynamic terlihat) {
+    if (terlihat is! DateTime) return 0;
+    final DateTime terakhir = terlihat;
+    int hitung = 0;
+
+    for (final respons in [koinResp, rewardResp]) {
+      final blok = respons?['data'];
+      List<dynamic> daftar = const [];
+      if (blok is Map<String, dynamic>) {
+        daftar = (blok['data'] ?? const []) as List<dynamic>;
+      } else if (blok is List) {
+        daftar = blok;
+      }
+      for (final item in daftar) {
+        if (item is! Map<String, dynamic>) continue;
+        final t = DateTime.tryParse('${item['created_at']}')?.toLocal();
+        if (t != null && t.isAfter(terakhir)) hitung++;
+      }
+    }
+    return hitung;
+  }
+
+  /// Buka halaman notifikasi; kembali = tandai terlihat & segarkan badge.
+  Future<void> _bukaNotifikasi() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const NotifikasiScreen()),
+    );
+    if (!mounted) return;
+    final terlihat = await bacaNotifikasiTerlihat();
+    if (!mounted || terlihat == null) return;
+    setState(() => _jumlahNotifikasiBaru = 0);
+  }
+
+  /// Misi utama utk kartu beranda: misi daily pertama yang belum klaim,
+  /// kalau tidak ada ambil misi daily pertama saja. Null = tidak tampil.
+  Map<String, dynamic>? _misiUtama(dynamic respons) {
+    final blok = respons?['data'];
+    List<dynamic> daftar = const [];
+    if (blok is Map<String, dynamic>) {
+      daftar = (blok['data'] ?? const []) as List<dynamic>;
+    } else if (blok is List) {
+      daftar = blok;
+    }
+
+    Map<String, dynamic>? pertama;
+    for (final item in daftar) {
+      if (item is! Map<String, dynamic>) continue;
+      final tipe = '${item['tipe'] ?? ''}';
+      final status = '${item['status'] ?? ''}';
+      if (tipe != 'daily') continue;
+      pertama ??= item;
+      if (status != 'claimed' && status != 'completed') return item;
+    }
+    return pertama;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: LivoraTheme.hijau,
-                borderRadius: BorderRadius.circular(LivoraTheme.radiusKecil),
-              ),
-              child: const Icon(Icons.recycling, color: Colors.white, size: 20),
-            ),
-            const SizedBox(width: 10),
-            const Text('Livora'),
-          ],
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _muatUlang,
-            tooltip: 'Muat ulang',
-          ),
-        ],
-      ),
       body: _memuat
           ? const Memuat()
           : _galat != null
-              ? TampilanGalat(pesan: _galat!, onCobaLagi: _muatUlang)
-              : RefreshIndicator(
-                  onRefresh: _muatUlang,
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      _kartuSaldo(),
-                      const SizedBox(height: 16),
-                      _statDampak(),
-                      const SizedBox(height: 16),
-                      _aksiCepat(),
-                    ],
-                  ),
-                ),
+          ? TampilanGalat(pesan: _galat!, onCobaLagi: _muatUlang)
+          : RefreshIndicator(
+              onRefresh: _muatUlang,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(0, 0, 0, 96),
+                children: [
+                  _header(),
+                  const SizedBox(height: 14),
+                  _pintasan(),
+                  const SizedBox(height: 16),
+                  if (_misiBeranda != null) ...[
+                    _kartuMisi(),
+                    const SizedBox(height: 16),
+                  ],
+                  _statDampak(),
+                  const SizedBox(height: 16),
+                ],
+              ),
+            ),
     );
   }
 
-  Widget _kartuSaldo() {
-    final nama = (_user?['name'] ?? 'Member') as String;
-    final saldo = (_wallet?['saldo_koin'] ?? 0) as num;
-    final tersedia = (_wallet?['saldo_tersedia'] ?? 0) as num;
-    final ditahan = (_wallet?['koin_ditahan'] ?? 0) as num;
+  /// Header hijau solid: brand + sapaan + bel, kartu saldo hijau tua,
+  /// tombol setor. Flat, tanpa gradius.
+  Widget _header() {
+    final nama = ((_user?['name'] ?? 'Member') as String).split(' ').first;
+    final saldo = numDari(_wallet?['saldo_koin']);
+    final tersedia = numDari(_wallet?['saldo_tersedia']);
+    final totalDiperoleh = numDari(_wallet?['total_koin_diperoleh']);
 
     return Container(
-      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: LivoraTheme.hijau,
-        borderRadius: BorderRadius.circular(LivoraTheme.radiusBesar),
+        color: LivoraTheme.hijauHero,
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(LivoraTheme.radiusXl),
+        ),
       ),
+      padding: const EdgeInsets.fromLTRB(20, 60, 20, 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Halo, $nama',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: Colors.white.withValues(alpha: 0.9),
-            ),
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(LivoraTheme.radiusKecil),
+                ),
+                child: const Icon(
+                  Icons.recycling,
+                  color: Colors.white,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Text(
+                'Livora',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const Spacer(),
+              // Bel notifikasi (feedback user: gantikan tombol reload).
+              // Muat ulang tetap ada lewat tarik-ke-bawah (RefreshIndicator).
+              // Ada notif baru -> bel kinek-kinek kecil (micro-interaction).
+              if (_jumlahNotifikasiBaru > 0)
+                _BelWiggle(onTap: _bukaNotifikasi, jumlah: _jumlahNotifikasiBaru)
+              else
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        onPressed: _bukaNotifikasi,
+                        tooltip: 'Notifikasi',
+                        icon: const Icon(
+                          Icons.notifications_none_outlined,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
           ),
-          const SizedBox(height: 10),
-          const Text(
-            'Saldo Koin',
-            style: TextStyle(fontSize: 12, color: Colors.white70),
+          const SizedBox(height: 16),
+          Text(
+            _sapaan.toUpperCase(),
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.2,
+              color: LivoraTheme.teksKartuHijau,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
-            formatKoin(saldo),
+            nama,
             style: const TextStyle(
-              fontSize: 32,
-              fontWeight: FontWeight.w800,
               color: Colors.white,
-              letterSpacing: -0.5,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _infoKecil('Tersedia', formatKoin(tersedia)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _infoKecil('Ditahan', formatKoin(ditahan)),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+          const SizedBox(height: 14),
 
-  Widget _infoKecil(String label, String nilai) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(LivoraTheme.radiusKecil),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.8)),
+          // Kartu saldo: hijau tua solid yang tetap gelap di mode apa pun.
+          Container(
+            padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+            decoration: BoxDecoration(
+              color: LivoraTheme.kartuHijauTua,
+              borderRadius: BorderRadius.circular(LivoraTheme.radiusXl),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'SALDO KOIN',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                          color: LivoraTheme.teksKartuHijau,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      // Micro-interaction: angka saldo count-up (600 ms).
+                      TweenAnimationBuilder<double>(
+                        tween: Tween<double>(begin: 0, end: saldo),
+                        duration: const Duration(milliseconds: 700),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, nilai, _) => Text(
+                          formatKoin(nilai),
+                          style: const TextStyle(
+                            fontSize: 27,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            letterSpacing: -0.8,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        'Koin ditahan: ${formatKoin(saldo - tersedia)}',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: LivoraTheme.teksKartuHijau,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Kotak koin kuning: total koin yang pernah member kumpulkan.
+                Column(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: LivoraTheme.koin,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.monetization_on_outlined,
+                        color: Colors.white,
+                        size: 23,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Total ${formatKoin(totalDiperoleh)}',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: LivoraTheme.teksKartuHijau,
+                      ),
+                    ),
+                    Text(
+                      'koin didapat',
+                      style: TextStyle(
+                        fontSize: 9,
+                        color: LivoraTheme.teksKartuHijau,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          Text(
-            nilai,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: LivoraTheme.diAtasPutih,
+              padding: const EdgeInsets.symmetric(vertical: 13),
+            ),
+            onPressed: () => widget.pindahTab(1),
+            icon: const Icon(Icons.camera_alt_outlined, size: 20),
+            label: const Text(
+              'Setor Sampah Sekarang',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
             ),
           ),
         ],
@@ -194,35 +371,74 @@ class _BerandaScreenState extends State<BerandaScreen> {
   }
 
   Widget _statDampak() {
-    final totalKoin = (_wallet?['total_koin_diperoleh'] ?? 0) as num;
-    final totalKg = (_wallet?['total_sampah_kg'] ?? 0) as num;
+    final totalKoin = numDari(_wallet?['total_koin_diperoleh']);
+    final totalKg = numDari(_wallet?['total_sampah_kg']);
+    final totalLiter = numDari(_wallet?['total_sampah_liter']);
     final member = (_wallet?['status_member'] ?? 'Bronze') as String;
 
-    return KartuSection(
-      judul: 'Statistik Dampak',
-      child: Row(
+    // Empat kotak terpisah supaya angka kg dan liter tidak tercampur dalam
+    // satu baris yang membuat keduanya susah dibaca.
+    final kotak = <Widget>[
+      _itemStat(Icons.workspace_premium_outlined, member, 'Level member'),
+      _itemStat(
+        Icons.scale_outlined,
+        formatBerat(totalKg).replaceAll(' kg', ''),
+        'Sampah (kg)',
+      ),
+      _itemStat(
+        Icons.water_drop_outlined,
+        numDari(totalLiter).toStringAsFixed(0),
+        'Sampah (liter)',
+      ),
+      _itemStat(
+        Icons.stars_outlined,
+        formatKoin(totalKoin),
+        'Total koin didapat',
+      ),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: _itemStat(
-              Icons.delete_outline,
-              'Sampah Terkumpul',
-              formatBerat(totalKg),
+          Text(
+            'Dampak Kamu',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: LivoraTheme.teks,
             ),
           ),
-          Container(width: 1, height: 44, color: LivoraTheme.garis),
-          Expanded(
-            child: _itemStat(
-              Icons.stars_outlined,
-              'Total Koin',
-              formatKoin(totalKoin),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
+            decoration: BoxDecoration(
+              color: LivoraTheme.permukaan,
+              borderRadius: BorderRadius.circular(LivoraTheme.radiusBesar),
+              boxShadow: LivoraTheme.bayanganKartu(),
             ),
-          ),
-          Container(width: 1, height: 44, color: LivoraTheme.garis),
-          Expanded(
-            child: _itemStat(
-              Icons.verified_outlined,
-              'Status Member',
-              member,
+            child: Column(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: kotak[0]),
+                    Expanded(child: kotak[1]),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Divider(height: 1, color: LivoraTheme.garis),
+                ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: kotak[2]),
+                    Expanded(child: kotak[3]),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
@@ -230,7 +446,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
     );
   }
 
-  Widget _itemStat(IconData ikon, String label, String nilai) {
+  Widget _itemStat(IconData ikon, String nilai, String label) {
     return Column(
       children: [
         Icon(ikon, size: 22, color: LivoraTheme.hijau),
@@ -238,8 +454,8 @@ class _BerandaScreenState extends State<BerandaScreen> {
         Text(
           nilai,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 13.5,
+          style: TextStyle(
+            fontSize: 14,
             fontWeight: FontWeight.w800,
             color: LivoraTheme.teks,
           ),
@@ -248,119 +464,272 @@ class _BerandaScreenState extends State<BerandaScreen> {
         Text(
           label,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 11, color: LivoraTheme.teksSekunder),
+          style: TextStyle(fontSize: 11, color: LivoraTheme.teksSekunder),
         ),
       ],
     );
   }
 
-  Widget _aksiCepat() {
-    return KartuSection(
-      judul: 'Aksi Cepat',
-      child: GridView.count(
-        crossAxisCount: 2,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 1.9,
+  /// Pintasan: 1 baris, 4 tujuan TEAL saja, Setor | Misi | Kuis | Wallet.
+  /// Tap area besar (wall-width) supaya ramah ibu jari.
+  Widget _pintasan() {
+    Widget item(
+      IconData ikon,
+      String label,
+      VoidCallback onTap, {
+      bool utama = false,
+    }) {
+      return Expanded(
+        child: Material(
+          color: utama ? LivoraTheme.hijau : LivoraTheme.permukaan,
+          borderRadius: BorderRadius.circular(LivoraTheme.radiusBesar),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(LivoraTheme.radiusBesar),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Column(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: utama
+                          ? Colors.white.withValues(alpha: 0.16)
+                          : LivoraTheme.hijauMuda,
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Icon(
+                      ikon,
+                      size: 22,
+                      color: utama ? Colors.white : LivoraTheme.hijau,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: utama ? Colors.white : LivoraTheme.teks,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
         children: [
-          _tombolAksi(
-            Icons.receipt_long_outlined,
-            'Setor Sampah',
-            'Pindai QR di titik Livora',
+          item(
+            Icons.camera_alt_outlined,
+            'Setor',
             () => widget.pindahTab(1),
+            utama: true,
           ),
-          _tombolAksi(
-            Icons.quiz_outlined,
-            'Kuis Harian',
-            'Jawab dan dapatkan koin',
-            () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const KuisScreen()),
-            ),
-          ),
-          _tombolAksi(
-            Icons.flag_outlined,
-            'Misi',
-            'Selesaikan target, klaim koin',
-            () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const MisiScreen()),
-            ),
-          ),
-          _tombolAksi(
-            Icons.card_giftcard_outlined,
-            'Tukar Reward',
-            'Lihat katalog reward',
-            () => widget.pindahTab(2),
-          ),
-          _tombolAksi(
-            Icons.wallet_outlined,
-            'Wallet',
-            'Lihat saldo & mutasi',
-            () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const WalletScreen()),
-            ),
-          ),
-          _tombolAksi(
-            Icons.trending_up_outlined,
-            'Top Up',
-            'Tambah koin dengan uang',
-            () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const TopUpScreen()),
-            ),
-          ),
-          _tombolAksi(
-            Icons.chat_outlined,
-            'Chat Livora',
-            'Tanya tentang layanan kami',
-            () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ChatScreen()),
-            ),
-          ),
+          const SizedBox(width: 10),
+          item(Icons.flag_outlined, 'Misi', () => _buka(const MisiScreen())),
+          const SizedBox(width: 10),
+          item(Icons.quiz_outlined, 'Kuis', () => _buka(const KuisScreen())),
         ],
       ),
     );
   }
 
-  Widget _tombolAksi(IconData ikon, String judul, String deskripsi, VoidCallback onTap) {
-    return Material(
-      color: LivoraTheme.hijauMuda,
-      borderRadius: BorderRadius.circular(LivoraTheme.radiusSedang),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(LivoraTheme.radiusSedang),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(ikon, size: 22, color: LivoraTheme.hijauTua),
-              const SizedBox(height: 6),
-              Text(
-                judul,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: LivoraTheme.teks,
+  /// Kartu misi hari ini: satu kartu ringkas, bukan daftar penuh.
+  Widget _kartuMisi() {
+    final misi = _misiBeranda!;
+    final judul = '${misi['judul'] ?? 'Misi Hari Ini'}';
+    final hadiah = formatKoin(numDari(misi['koin_reward']));
+    final target = numDari(misi['target_jumlah']);
+    final progres = numDari(misi['progress']).clamp(0, target);
+    final selesai =
+        '${misi['status']}' == 'claimed' || '${misi['status']}' == 'completed';
+    final persen = target > 0 ? (progres / target) : 0.0;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Material(
+        color: LivoraTheme.permukaan,
+        borderRadius: BorderRadius.circular(LivoraTheme.radiusBesar),
+        child: InkWell(
+          onTap: () => _buka(const MisiScreen()),
+          borderRadius: BorderRadius.circular(LivoraTheme.radiusBesar),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(LivoraTheme.radiusBesar),
+              boxShadow: LivoraTheme.bayanganKartu(),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: selesai
+                        ? LivoraTheme.koinLatar
+                        : LivoraTheme.hijauMuda,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    selesai ? Icons.emoji_events_outlined : Icons.flag_outlined,
+                    color: selesai ? LivoraTheme.koinTeks : LivoraTheme.hijau,
+                    size: 24,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                deskripsi,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 10.5, color: LivoraTheme.teksSekunder),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Misi hari ini: $judul',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: LivoraTheme.teks,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          value: selesai ? 1 : persen,
+                          minHeight: 6,
+                          backgroundColor: LivoraTheme.garis,
+                          color: selesai
+                              ? LivoraTheme.koin
+                              : LivoraTheme.hijau,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        selesai
+                            ? 'Selesai, hadiah $hadiah sudah diambil'
+                            : 'Hadiah +$hadiah koin',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: selesai
+                              ? LivoraTheme.koinTeks
+                              : LivoraTheme.teksSekunder,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.chevron_right,
+                  color: LivoraTheme.teksPucat,
+                ),
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  void _buka(Widget layar) {
+    Navigator.push(context, halamanFade(layar)).then((_) {
+      // Klaim misi/kuis di layar tujuan mengubah saldo; beranda harus ikut
+      // segar saat kembali supaya angka koin tidak tertinggal.
+      if (mounted) _muatUlang();
+    });
+  }
+}
+
+/// Bel kekine-kinek halus, dipakai saat ada notifikasi baru supaya mata
+/// tertarik tanpa ganggu; balunya ikut bisa dipencet.
+class _BelWiggle extends StatefulWidget {
+  const _BelWiggle({required this.onTap, required this.jumlah});
+
+  final VoidCallback onTap;
+  final int jumlah;
+
+  @override
+  State<_BelWiggle> createState() => _BelWiggleState();
+}
+
+class _BelWiggleState extends State<_BelWiggle>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _kontrol = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _kontrol.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        AnimatedBuilder(
+          animation: _kontrol,
+          builder: (context, anak) {
+            // -1..1 -> goyang -0.16..0.16 radian.
+            final nilai = _kontrol.value * 2 - 1;
+
+            return Transform.rotate(angle: 0.16 * nilai, child: anak);
+          },
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              onPressed: widget.onTap,
+              tooltip: 'Notifikasi',
+              icon: const Icon(
+                Icons.notifications_none_outlined,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: -4,
+          right: -4,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            constraints: const BoxConstraints(minWidth: 17),
+            height: 17,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: LivoraTheme.hijauHero, width: 2),
+            ),
+            child: Center(
+              child: Text(
+                widget.jumlah > 9 ? '9+' : '${widget.jumlah}',
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w900,
+                  color: LivoraTheme.hijauHero,
+                  height: 1,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

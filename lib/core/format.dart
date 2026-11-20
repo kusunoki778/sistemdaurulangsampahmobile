@@ -1,20 +1,41 @@
 /// Helper format tampilan (Bahasa Indonesia).
-/// Koin Livora selalu ditampilkan dengan 2 angka desimal tanpa pembulatan.
+///
+/// Koin Livora disimpan sebagai decimal. Untuk tampilan, pecahan hanya
+/// ditampilkan bila memang ada nilainya, supaya angka bulat seperti 250 tidak
+/// tampil sebagai "250,00" (dulu bikin teks meluber di kotak sempit).
 library;
 
-String formatKoin(num nilai) {
-  final duaDesimal = nilai.toDouble().toStringAsFixed(2);
-  final bagian = duaDesimal.split('.');
-  return '${_beriTitikRibuan(bagian[0])},${bagian[1]}';
+/// Ubah nilai dari API jadi [num] dengan aman.
+///
+/// Kolom decimal di Laravel dikirim sebagai String ("120.00"), bukan angka,
+/// cast langsung `as num` memicu TypeError dan membuat layar kosong/abu.
+/// Fungsi ini menerima num maupun String dan selalu menghasilkan angka.
+double numDari(Object? nilai) {
+  if (nilai is num) return nilai.toDouble();
+  return double.tryParse('${nilai ?? 0}') ?? 0;
 }
 
-String formatRupiah(num nilai) {
-  return 'Rp ${_beriTitikRibuan(nilai.round().toString())}';
+String formatKoin(Object? nilai) {
+  final angka = numDari(nilai);
+
+  // Angka bulat dipakai apa adanya: 250 koin, bukan 250,00 koin.
+  if (angka == angka.roundToDouble()) {
+    return _beriTitikRibuan(angka.abs().round().toString());
+  }
+
+  final duaDesimal = angka.toStringAsFixed(2);
+  final bagian = duaDesimal.split('.');
+  final depan = _beriTitikRibuan(bagian[0].replaceAll('-', ''));
+  return '${angka < 0 ? '-' : ''}$depan,${bagian[1]}';
+}
+
+String formatRupiah(Object? nilai) {
+  return 'Rp ${_beriTitikRibuan(numDari(nilai).round().toString())}';
 }
 
 /// Berat hanya dalam kg (tanpa mencampur satuan lain).
-String formatBerat(num kg) {
-  final duaDesimal = kg.toDouble().toStringAsFixed(2);
+String formatBerat(Object? kg) {
+  final duaDesimal = numDari(kg).toStringAsFixed(2);
   final bagian = duaDesimal.split('.');
   return '${_beriTitikRibuan(bagian[0])},${bagian[1]} kg';
 }
@@ -35,8 +56,18 @@ String _beriTitikRibuan(String angka) {
 }
 
 const _namaBulan = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
 ];
 
 String formatTanggal(String? iso) {
@@ -63,9 +94,9 @@ String labelStatusSetor(String status) {
     case 'rejected':
       return 'Ditolak';
     case 'pending':
-      return 'Menunggu';
+      return 'Menunggu Verifikasi';
     default:
-      return status;
+      return 'Menunggu Pembaruan';
   }
 }
 
@@ -75,7 +106,7 @@ String labelStatusReward(String status) {
     case 'siap_diambil':
       return 'Siap Diambil';
     case 'diproses':
-      return 'Diproses';
+      return 'Sedang Diproses';
     case 'selesai':
       return 'Selesai';
     case 'ditolak':
@@ -87,6 +118,6 @@ String labelStatusReward(String status) {
     case 'dibatalkan':
       return 'Dibatalkan';
     default:
-      return status;
+      return 'Menunggu Pembaruan';
   }
 }
