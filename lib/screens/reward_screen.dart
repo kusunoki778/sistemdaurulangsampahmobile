@@ -709,7 +709,7 @@ class _RewardScreenState extends State<RewardScreen> {
                   ),
                   SizedBox(height: 2),
                   Text(
-                    'Kurs 1 koin = Rp 100. Kirim ke DANA, OVO, ShopeePay, dan LinkAja',
+                    'Kurs 1 koin = Rp 100. Kirim ke DANA, OVO, dan ShopeePay',
                     style: TextStyle(color: Colors.white70, fontSize: 11),
                   ),
                 ],

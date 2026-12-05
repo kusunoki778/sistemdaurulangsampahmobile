@@ -10,7 +10,7 @@ import 'payout_sandbox_screen.dart';
 /// Bottom sheet "Kirim Koin ke E-wallet".
 ///
 /// Koin ditukar menjadi rupiah lalu dikirim ke e-wallet pilihan member
-/// (DANA, OVO, ShopeePay, LinkAja, AstraPay). Form tujuan diisi SEKALI di
+/// (DANA, OVO, ShopeePay). Form tujuan diisi SEKALI di
 /// sini; layar berikutnya hanya menampilkan ringkasan dan status pengiriman.
 class TukarSaldoSheet extends StatefulWidget {
   final double saldoTersedia;
@@ -42,8 +42,6 @@ class _TukarSaldoSheetState extends State<TukarSaldoSheet> {
     'dana': 'DANA',
     'ovo': 'OVO',
     'shopeepay': 'ShopeePay',
-    'linkaja': 'LinkAja',
-    'astrapay': 'AstraPay',
   };
 
   /// Minimal pencairan untuk semua e-wallet: 100 koin = Rp 10.000.
