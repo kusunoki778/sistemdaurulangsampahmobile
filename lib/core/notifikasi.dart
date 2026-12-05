@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -142,13 +143,16 @@ Future<void> daftarNotifikasi() async {
             'token': tokenBaru,
             'platform': 'android',
           });
-        } catch (_) {
-          // Offline, coba lagi aplikasi di buka.
+        } catch (e) {
+          // Offline, coba lagi saat aplikasi dibuka kembali.
+          debugPrint('Livora notifikasi: gagal refresh token - $e');
         }
       });
     }
-  } catch (_) {
-    // Gagal permission/SDK tidak boleh bikin app gagal dibuka.
+  } catch (e) {
+    // Gagal permission/SDK tidak boleh bikin app gagal dibuka, tapi
+    // jejaknya tetap dicatat agar tidak senyap.
+    debugPrint('Livora notifikasi: gagal daftar token - $e');
   }
 }
 

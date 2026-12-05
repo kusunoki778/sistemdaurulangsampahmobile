@@ -23,7 +23,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   static const _tab = [
     (label: 'Beranda', ikon: Icons.home_outlined, ikonAktif: Icons.home_rounded),
     (
@@ -67,12 +67,23 @@ class _HomeShellState extends State<HomeShell>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Daftarkan token notifikasi perangkat untuk user yang sedang login.
     daftarNotifikasi();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Daftar ulang saat app kembali ke depan: token bisa saja gagal
+    // terkirim sebelumnya karena offline atau server sedang cold start.
+    if (state == AppLifecycleState.resumed) {
+      daftarNotifikasi();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _transisi.dispose();
     super.dispose();
   }

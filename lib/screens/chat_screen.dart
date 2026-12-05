@@ -149,11 +149,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               LivoraTheme.radiusKecil,
                             ),
                           ),
-                          child: const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
+                          child: const _IndikatorMengetik(),
                         ),
                       ],
                     ),
@@ -292,5 +288,68 @@ class _ChatScreenState extends State<ChatScreen> {
     _pesanCtrl.dispose();
     _scrollCtrl.dispose();
     super.dispose();
+  }
+}
+
+/// Tiga titik bergerak sebagai penanda Livora sedang menyusun jawaban.
+class _IndikatorMengetik extends StatefulWidget {
+  const _IndikatorMengetik();
+
+  @override
+  State<_IndikatorMengetik> createState() => _IndikatorMengetikState();
+}
+
+class _IndikatorMengetikState extends State<_IndikatorMengetik>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final kurangiGerakan = MediaQuery.of(context).disableAnimations;
+
+    return Semantics(
+      label: 'Livora sedang mengetik',
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: List.generate(3, (i) {
+              final fase = kurangiGerakan
+                  ? 0.0
+                  : (_controller.value + i * 0.18) % 1.0;
+              final gelombang = fase < 0.5 ? fase * 2 : (1 - fase) * 2;
+
+              return Padding(
+                padding: EdgeInsets.only(right: i == 2 ? 0 : 4),
+                child: Opacity(
+                  opacity: 0.45 + gelombang * 0.55,
+                  child: Transform.translate(
+                    offset: Offset(0, -gelombang * 2),
+                    child: Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: LivoraTheme.hijauTua,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          );
+        },
+      ),
+    );
   }
 }
