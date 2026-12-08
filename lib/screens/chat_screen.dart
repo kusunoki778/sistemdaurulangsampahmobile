@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../core/api_client.dart';
 import '../core/theme.dart';
 
-/// Layar chat dengan Gemini (fallback FAQ).
+/// Layar chat Tanya Livora. Semua jawaban datang dari backend: obrolan
+/// ringan dan FAQ dijawab langsung, sisanya diteruskan ke Nemotron.
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
 
