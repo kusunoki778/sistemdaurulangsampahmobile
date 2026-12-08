@@ -60,7 +60,9 @@ class _ChatScreenState extends State<ChatScreen> {
       final sambutan = _pesan.isNotEmpty && _pesan.first['sender'] == 'sistem'
           ? _pesan.first
           : null;
-      final giliran = sebelumBaru.where((p) => !identical(p, sambutan)).toList();
+      final giliran = sebelumBaru
+          .where((p) => !identical(p, sambutan))
+          .toList();
       final enamTerakhir = giliran.length > 6
           ? giliran.sublist(giliran.length - 6)
           : giliran;
@@ -229,47 +231,54 @@ class _ChatScreenState extends State<ChatScreen> {
               },
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: LivoraTheme.permukaan,
-              border: Border(top: BorderSide(color: LivoraTheme.garis)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _pesanCtrl,
-                    decoration: InputDecoration(
-                      hintText: 'Tanya tentang Livora...',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(
-                          LivoraTheme.radiusKecil,
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: Container(
+              decoration: BoxDecoration(
+                color: LivoraTheme.permukaan,
+                border: Border(top: BorderSide(color: LivoraTheme.garis)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _pesanCtrl,
+                      decoration: InputDecoration(
+                        hintText: 'Tanya tentang Livora...',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(
+                            LivoraTheme.radiusKecil,
+                          ),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
                         ),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
+                      maxLines: 1,
+                      onSubmitted: _mengirim ? null : (_) => _kirim(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: LivoraTheme.hijauTombol,
+                      borderRadius: BorderRadius.circular(
+                        LivoraTheme.radiusKecil,
                       ),
                     ),
-                    maxLines: 1,
-                    onSubmitted: _mengirim ? null : (_) => _kirim(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  decoration: BoxDecoration(
-                    color: LivoraTheme.hijauTombol,
-                    borderRadius: BorderRadius.circular(
-                      LivoraTheme.radiusKecil,
+                    child: IconButton(
+                      icon: const Icon(
+                        Icons.send,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                      onPressed: _mengirim ? null : _kirim,
                     ),
                   ),
-                  child: IconButton(
-                    icon: const Icon(Icons.send, color: Colors.white, size: 20),
-                    onPressed: _mengirim ? null : _kirim,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

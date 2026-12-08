@@ -12,9 +12,7 @@ import 'setor_screen.dart';
 
 /// Kerangka utama dengan bottom nav: Beranda | Setor | Reward | Pengaturan.
 ///
-/// Perpindahan tab diberi animasi halus (fade + naik tipis) dan nav bawah
-/// memakai pil bergerak, supaya tidak terasa kaku. State tiap tab tetap
-/// terjaga karena isi memakai IndexedStack.
+/// Perpindahan tab bisa lewat tap atau geser. PageView menjaga state tab.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -22,10 +20,13 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   static const _tab = [
-    (label: 'Beranda', ikon: Icons.home_outlined, ikonAktif: Icons.home_rounded),
+    (
+      label: 'Beranda',
+      ikon: Icons.home_outlined,
+      ikonAktif: Icons.home_rounded,
+    ),
     (
       label: 'Setor',
       ikon: Icons.qr_code_scanner_outlined,
@@ -44,29 +45,35 @@ class _HomeShellState extends State<HomeShell>
   ];
 
   int _indeks = 0;
-
-  late final AnimationController _transisi = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 260),
-    value: 1,
-  );
-
-  late final Animation<double> _kurva = CurvedAnimation(
-    parent: _transisi,
-    curve: Curves.easeOutCubic,
-  );
+  double _posisiTab = 0;
+  late final PageController _pageController = PageController();
 
   void _pindahTab(int indeks) {
     if (indeks == _indeks) return;
 
     HapticFeedback.selectionClick();
+    _pageController.animateToPage(
+      indeks,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _halamanBerubah(int indeks) {
+    if (_indeks == indeks) return;
+    HapticFeedback.selectionClick();
     setState(() => _indeks = indeks);
-    _transisi.forward(from: 0);
+  }
+
+  void _gerakTab() {
+    final halaman = _pageController.page;
+    if (halaman != null && mounted) setState(() => _posisiTab = halaman);
   }
 
   @override
   void initState() {
     super.initState();
+    _pageController.addListener(_gerakTab);
     WidgetsBinding.instance.addObserver(this);
     // Daftarkan token notifikasi perangkat untuk user yang sedang login.
     daftarNotifikasi();
@@ -84,7 +91,8 @@ class _HomeShellState extends State<HomeShell>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _transisi.dispose();
+    _pageController.removeListener(_gerakTab);
+    _pageController.dispose();
     super.dispose();
   }
 
@@ -93,35 +101,21 @@ class _HomeShellState extends State<HomeShell>
     final kurangiGerakan = MediaQuery.of(context).disableAnimations;
 
     return Scaffold(
-      body: FadeTransition(
-        opacity: kurangiGerakan
-            ? const AlwaysStoppedAnimation<double>(1)
-            : Tween<double>(begin: 0.4, end: 1).animate(_kurva),
-        child: SlideTransition(
-          position: kurangiGerakan
-              ? const AlwaysStoppedAnimation<Offset>(Offset.zero)
-              : Tween<Offset>(
-                  begin: const Offset(0, 0.015),
-                  end: Offset.zero,
-                ).animate(_kurva),
-          child: IndexedStack(
-            index: _indeks,
-            children: [
-              BerandaScreen(pindahTab: _pindahTab),
-              const SetorScreen(),
-              const RewardScreen(),
-              const PengaturanScreen(),
-            ],
-          ),
-        ),
+      body: PageView(
+        controller: _pageController,
+        onPageChanged: _halamanBerubah,
+        physics: const PageScrollPhysics(),
+        children: [
+          BerandaScreen(pindahTab: _pindahTab),
+          const SetorScreen(),
+          const RewardScreen(),
+          const PengaturanScreen(),
+        ],
       ),
       // Asisten "Tanya Livora": selalu berada 1 tapan dari mana saja.
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
-          Navigator.push(
-            context,
-            halamanFade(const ChatScreen()),
-          );
+          Navigator.push(context, halamanFade(const ChatScreen()));
         },
         backgroundColor: LivoraTheme.hijauTombol,
         foregroundColor: Colors.white,
@@ -147,19 +141,42 @@ class _HomeShellState extends State<HomeShell>
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-          child: Row(
-            children: [
-              for (var i = 0; i < _tab.length; i++)
-                Expanded(
-                  child: _itemNav(
-                    indeks: i,
-                    label: _tab[i].label,
-                    ikon: _tab[i].ikon,
-                    ikonAktif: _tab[i].ikonAktif,
-                    kurangiGerakan: kurangiGerakan,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final lebar = constraints.maxWidth / _tab.length;
+              return Stack(
+                children: [
+                  Positioned(
+                    left: lebar * _posisiTab,
+                    top: 0,
+                    bottom: 0,
+                    width: lebar,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: LivoraTheme.hijauMuda,
+                        borderRadius: BorderRadius.circular(
+                          LivoraTheme.radiusSedang,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-            ],
+                  Row(
+                    children: [
+                      for (var i = 0; i < _tab.length; i++)
+                        Expanded(
+                          child: _itemNav(
+                            indeks: i,
+                            label: _tab[i].label,
+                            ikon: _tab[i].ikon,
+                            ikonAktif: _tab[i].ikonAktif,
+                            kurangiGerakan: kurangiGerakan,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -190,10 +207,6 @@ class _HomeShellState extends State<HomeShell>
           duration: durasi,
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-          decoration: BoxDecoration(
-            color: aktif ? LivoraTheme.hijauMuda : Colors.transparent,
-            borderRadius: BorderRadius.circular(LivoraTheme.radiusSedang),
-          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
