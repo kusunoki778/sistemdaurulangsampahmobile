@@ -2,12 +2,15 @@ Livora - Verifikasi Berkas APK
 ================================
 
 TAUTAN UNDUHAN:
-  https://drive.google.com/file/d/1FrLFW4ifPWK6S2_bcisQLk1Ro3HSZihV/view?usp=sharing
+  https://github.com/kusunoki778/sistemdaurulangsampahmobile/releases/latest/download/Livora-arm64.apk
+
+  Tautan ini selalu mengarah ke rilis terbaru. Nama file lampiran di setiap
+  rilis harus tetap Livora-arm64.apk supaya tautan ini tidak perlu diubah.
 
 FILE YANG BENAR:
   Livora-arm64.apk
   Ukuran : 26.807.866 byte (25,57 MB)
-  SHA256 : 8C56D06E43FEB90117DF9497B5D63F33D4310B80C610BEF88FE052626BB6BF2E
+  SHA256 : 8C56D06E...BB6BF2E
   Versi  : versionCode 2019
 
 CATATAN PENTING SOAL VERSI:
@@ -20,7 +23,7 @@ CATATAN PENTING SOAL VERSI:
 CARA CEK DI HP (tanpa aplikasi tambahan):
   1. Unduh APK ke HP.
   2. Buka folder Downloads di aplikasi Files.
-  3. Tekan lama file Livora.apk, pilih "Detail" atau "Info".
+  3. Tekan lama file Livora-arm64.apk, pilih "Detail" atau "Info".
   4. Bandingkan ukuran file. Harus tepat 25,57 MB (26.807.866 byte).
 
   Kalau ukuran berbeda, berarti file terpotong saat diunduh.
