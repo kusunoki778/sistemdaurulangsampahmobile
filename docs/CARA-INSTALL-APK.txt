@@ -9,22 +9,22 @@ TAUTAN UNDUHAN:
 
 FILE YANG BENAR:
   Livora-arm64.apk
-  Ukuran : 26.807.866 byte (25,57 MB)
-  SHA256 : 8C56D06E...BB6BF2E
-  Versi  : versionCode 2019
+  Ukuran : 26.807.863 byte (25,57 MB)
+  SHA256 : 20A4391D68C1F6A10F8DD7CE92DC00B55880F0D619A99F4FFA3AF62C1E0ED24F
+  Versi  : versionCode 2020
 
 CATATAN PENTING SOAL VERSI:
   Sebelumnya pernah terpasang build dengan versionCode 2010, 2013, 2014,
-  2015, 2016, 2017, dan 2018. Android menolak berkas dengan nomor versi lebih kecil dan
+  2015, 2016, 2017, 2018, dan 2019. Android menolak berkas dengan nomor versi lebih kecil dan
   menampilkan pesan "paket tidak valid". Karena itu build ini memakai
-  2019 agar selalu lebih tinggi dari versi yang sudah ada di HP.
+  2020 agar selalu lebih tinggi dari versi yang sudah ada di HP.
   Jangan menurunkan angka versionCode pada build berikutnya.
 
 CARA CEK DI HP (tanpa aplikasi tambahan):
   1. Unduh APK ke HP.
   2. Buka folder Downloads di aplikasi Files.
   3. Tekan lama file Livora-arm64.apk, pilih "Detail" atau "Info".
-  4. Bandingkan ukuran file. Harus tepat 25,57 MB (26.807.866 byte).
+  4. Bandingkan ukuran file. Harus tepat 25,57 MB (26.807.863 byte).
 
   Kalau ukuran berbeda, berarti file terpotong saat diunduh.
   Buka tab unduhan di browser, hapus unduhan yang gagal, lalu unduh ulang.
@@ -37,7 +37,7 @@ KALAU UKURANNYA SAMA TAPI MASIH "PAKET TIDAK VALID":
 
 CATATAN TEKNIS (sudah diperiksa pada berkas ini):
   - package     : com.livora.app
-  - versionCode : 2019
+  - versionCode : 2020
   - minSdk      : 24 (Android 7.0)
   - targetSdk   : 36
   - library     : arm64-v8a (7 library native, semua utuh)
