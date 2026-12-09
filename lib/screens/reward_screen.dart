@@ -119,16 +119,11 @@ class _RewardScreenState extends State<RewardScreen> {
     );
   }
 
-  /// Header hijau solid satu bahasa dengan beranda: koin tersedia + CTA scan.
+  /// Header terang bersih satu bahasa dengan beranda: judul + 1 kartu koin
+  /// hijau segar beserta CTA scan pengambilan.
   Widget _hero() {
-    return Container(
-      decoration: BoxDecoration(
-        color: LivoraTheme.hijauHero,
-        borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(LivoraTheme.radiusXl),
-        ),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 56, 20, 22),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 56, 20, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -138,85 +133,109 @@ class _RewardScreenState extends State<RewardScreen> {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(LivoraTheme.radiusKecil),
+                  color: LivoraTheme.hijauMuda,
+                  borderRadius: BorderRadius.circular(LivoraTheme.radiusSedang),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.card_giftcard_rounded,
-                  color: Colors.white,
+                  color: LivoraTheme.hijau,
                   size: 22,
                 ),
               ),
               const SizedBox(width: 10),
-              const Text(
+              Text(
                 'Reward',
                 style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 17,
+                  color: LivoraTheme.teks,
+                  fontSize: 18,
                   fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          // Kartu koin tersedia (hijau tua, seperti kartu saldo beranda).
+          const SizedBox(height: 16),
+          // Kartu koin tersedia + aksi pindai QR pengambilan hadiah.
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: LivoraTheme.kartuHijauTua,
-              borderRadius: BorderRadius.circular(LivoraTheme.radiusSedang),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  LivoraTheme.hijauHero,
+                  LivoraTheme.hijau,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(LivoraTheme.radiusXl),
+              boxShadow: LivoraTheme.bayanganKartu(LivoraTheme.hijau),
             ),
-            child: Row(
+            child: Column(
               children: [
-                Icon(
-                  Icons.stars_outlined,
-                  color: LivoraTheme.koin,
-                  size: 22,
-                ),
-                const SizedBox(width: 10),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Row(
                   children: [
-                    Text(
-                      'Koin tersedia',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: LivoraTheme.teksKartuHijau,
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.stars_outlined,
+                        color: LivoraTheme.koin,
+                        size: 22,
                       ),
                     ),
-                    Text(
-                      formatKoin(_saldoTersedia),
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: -0.4,
-                      ),
+                    const SizedBox(width: 12),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Koin tersedia',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: LivoraTheme.teksKartuHijau,
+                          ),
+                        ),
+                        Text(
+                          formatKoin(_saldoTersedia),
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
+                const SizedBox(height: 14),
+                // Aksi ambil reward: user memindai QR yang ditampilkan admin.
+                // Feedback user: TIDAK ada lagi input kode kupon manual.
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _bukaScan,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: LivoraTheme.diAtasPutih,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    icon: const Icon(Icons.qr_code_scanner, size: 20),
+                    label: const Text(
+                      'Pindai QR Pengambilan dari Petugas',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ),
               ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          // Aksi ambil reward: user memindai QR yang ditampilkan admin.
-          // Feedback user: TIDAK ada lagi input kode kupon manual.
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _bukaScan,
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: LivoraTheme.diAtasPutih,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-              icon: const Icon(Icons.qr_code_scanner, size: 20),
-              label: const Text(
-                'Pindai QR Pengambilan dari Petugas',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
-              ),
             ),
           ),
         ],
@@ -239,7 +258,7 @@ class _RewardScreenState extends State<RewardScreen> {
             curve: Curves.easeOut,
             padding: const EdgeInsets.symmetric(vertical: 9),
             decoration: BoxDecoration(
-              color: aktif ? Colors.white : Colors.transparent,
+              color: aktif ? LivoraTheme.permukaan : Colors.transparent,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(

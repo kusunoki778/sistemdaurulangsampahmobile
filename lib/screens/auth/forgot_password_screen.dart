@@ -93,10 +93,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: LivoraTheme.latar,
       appBar: AppBar(title: const Text('Lupa Kata Sandi')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: _langkahReset ? _formResetSandi() : _formKirimEmail(),
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: LivoraTheme.permukaan,
+            borderRadius: BorderRadius.circular(LivoraTheme.radiusXl),
+            border: Border.all(color: LivoraTheme.garis),
+            boxShadow: LivoraTheme.bayanganKartu(),
+          ),
+          child: _langkahReset ? _formResetSandi() : _formKirimEmail(),
+        ),
       ),
     );
   }
@@ -107,10 +117,23 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(
-            Icons.lock_reset_outlined,
-            size: 48,
-            color: LivoraTheme.hijau,
+          Center(
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: LivoraTheme.hijauMuda,
+                borderRadius: BorderRadius.circular(LivoraTheme.radiusBesar),
+                border: Border.all(
+                  color: LivoraTheme.hijau.withValues(alpha: 0.25),
+                ),
+              ),
+              child: Icon(
+                Icons.lock_reset_outlined,
+                size: 28,
+                color: LivoraTheme.hijau,
+              ),
+            ),
           ),
           const SizedBox(height: 16),
           Text(

@@ -137,32 +137,75 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: LivoraTheme.latar,
       appBar: AppBar(title: const Text('Daftar Akun')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Buat akun Livora',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: LivoraTheme.teks,
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: LivoraTheme.hijauMuda,
+                    borderRadius: BorderRadius.circular(
+                      LivoraTheme.radiusSedang,
+                    ),
+                    border: Border.all(
+                      color: LivoraTheme.hijau.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.recycling,
+                    color: LivoraTheme.hijau,
+                    size: 24,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Setor sampahmu di titik Livora, kumpulkan koin, tukar dengan reward.',
-                style: TextStyle(
-                  fontSize: 13.5,
-                  color: LivoraTheme.teksSekunder,
-                  height: 1.5,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Buat akun Livora',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          color: LivoraTheme.teks,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Setor sampahmu di titik Livora, kumpulkan koin, tukar reward.',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: LivoraTheme.teksSekunder,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: LivoraTheme.permukaan,
+                borderRadius: BorderRadius.circular(LivoraTheme.radiusXl),
+                border: Border.all(color: LivoraTheme.garis),
+                boxShadow: LivoraTheme.bayanganKartu(),
               ),
-              const SizedBox(height: 24),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
               TextFormField(
                 controller: _namaController,
                 textInputAction: TextInputAction.next,
@@ -299,9 +342,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: Colors.white,
+                  backgroundColor: LivoraTheme.permukaan,
                   side: BorderSide(color: LivoraTheme.garis),
-                  foregroundColor: LivoraTheme.diAtasPutih,
+                  foregroundColor: LivoraTheme.teks,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 onPressed: (_memproses || _memprosesGoogle)
@@ -321,30 +364,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Sudah punya akun? ',
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      color: LivoraTheme.teksSekunder,
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Text(
-                      'Masuk',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: LivoraTheme.hijauTua,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
               // Pesan galat validasi dari server per field (username/email duplikat).
               if (_galatField.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -361,6 +380,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ],
             ],
           ),
+        ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Sudah punya akun? ',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    color: LivoraTheme.teksSekunder,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Text(
+                    'Masuk',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: LivoraTheme.hijauTua,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

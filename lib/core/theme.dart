@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Notifier pilihan tampilan: didengar MaterialApp agar tema berganti segera
 /// setelah member memilih terang, gelap, atau ikut sistem.
 final ValueNotifier<ModeTampilan> modeTampilanBerubah = ValueNotifier(
-  ModeTampilan.sistem,
+  ModeTampilan.terang,
 );
 
 /// Palet Livora untuk satu mode tampilan.
@@ -65,23 +65,23 @@ class _Palet {
 }
 
 const _terang = _Palet(
-  hijau: Color(0xFF2E7D32),
-  hijauTombol: Color(0xFF2E7D32),
-  hijauHero: Color(0xFF23632A),
-  hijauTua: Color(0xFF1E4B21),
-  kartuHijauTua: Color(0xFF1E4B21),
-  diAtasPutih: Color(0xFF1E4B21),
-  hijauMuda: Color(0xFFEBF3EB),
+  hijau: Color(0xFF16A34A),
+  hijauTombol: Color(0xFF16A34A),
+  hijauHero: Color(0xFF1E9E52),
+  hijauTua: Color(0xFF15803D),
+  kartuHijauTua: Color(0xFF15803D),
+  diAtasPutih: Color(0xFF15803D),
+  hijauMuda: Color(0xFFE8F8EE),
   koin: Color(0xFFF9A825),
-  koinLatar: Color(0xFFFFF2D2),
-  koinTeks: Color(0xFF8A5B00),
+  koinLatar: Color(0xFFFFF4D6),
+  koinTeks: Color(0xFF9A5B00),
   diAtasKoin: Color(0xFF3E2A00),
   teks: Color(0xFF17291A),
-  teksSekunder: Color(0xFF5C6B5F),
-  teksPucat: Color(0xFF9AAB9D),
-  teksKartuHijau: Color(0xFFA9CBA9),
-  garis: Color(0xFFE4EAE3),
-  latar: Color(0xFFF3F5F2),
+  teksSekunder: Color(0xFF5C6E60),
+  teksPucat: Color(0xFF94A698),
+  teksKartuHijau: Color(0xFFD9F7E4),
+  garis: Color(0xFFE3ECE5),
+  latar: Color(0xFFF7FAF7),
   permukaan: Colors.white,
   bahaya: Color(0xFFC62828),
   bahayaMuda: Color(0xFFFBEDEC),
@@ -153,14 +153,14 @@ class LivoraTheme {
     }
   }
 
-  /// Baca pilihan tampilan tersimpan. Tanpa pilihan tersimpan, pakai sistem.
+  /// Baca pilihan tampilan tersimpan. Tanpa pilihan tersimpan, pakai terang.
   static Future<ModeTampilan> bacaModeTampilan() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       return _dariTeks(prefs.getString(kunciModeTampilan));
     } catch (_) {
       // Penyimpanan gagal dibaca bukan alasan menggagalkan aplikasi.
-      return ModeTampilan.sistem;
+      return ModeTampilan.terang;
     }
   }
 
@@ -177,12 +177,12 @@ class LivoraTheme {
 
   static ModeTampilan _dariTeks(String? teks) {
     switch (teks) {
-      case 'terang':
-        return ModeTampilan.terang;
+      case 'sistem':
+        return ModeTampilan.sistem;
       case 'gelap':
         return ModeTampilan.gelap;
       default:
-        return ModeTampilan.sistem;
+        return ModeTampilan.terang;
     }
   }
 

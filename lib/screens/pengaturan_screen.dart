@@ -433,7 +433,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
     );
   }
 
-  /// Hero: avatar (foto profil / awalan nama) + identitas + badge member.
+  /// Hero terang bersih: kartu profil putih + avatar + badge member hijau muda.
   Widget _heroPengaturan() {
     final nama = ((_user?['name'] ?? 'Member') as String).trim();
     final username = (_user?['username'] ?? '-') as String;
@@ -442,115 +442,122 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
     final member = (_user?['status_member'] ?? 'Bronze') as String;
     final inisial = nama.isNotEmpty ? nama[0].toUpperCase() : 'L';
 
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: LivoraTheme.hijauHero,
-        borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(LivoraTheme.radiusXl),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 56, 20, 4),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+        decoration: BoxDecoration(
+          color: LivoraTheme.permukaan,
+          borderRadius: BorderRadius.circular(LivoraTheme.radiusXl),
+          border: Border.all(color: LivoraTheme.garis),
+          boxShadow: LivoraTheme.bayanganKartu(),
         ),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 56, 20, 24),
-      child: Column(
-        children: [
-          // Avatar besar: tap = ganti foto (kamera / galeri).
-          GestureDetector(
-            onTap: _gantiFoto,
-            child: Stack(
-              children: [
-                Container(
-                  width: 86,
-                  height: 86,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.16),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.35),
-                      width: 2,
-                    ),
-                  ),
-                  child: ClipOval(
-                    child: fotoUrl.isNotEmpty
-                        ? Image.network(
-                            fotoUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) =>
-                                const _AvatarInisial(inisial: 'L'),
-                          )
-                        : _AvatarInisial(inisial: inisial),
-                  ),
-                ),
-                if (_mengunggahFoto)
-                  const Positioned.fill(
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.4,
-                        color: Colors.white,
+        child: Column(
+          children: [
+            // Avatar besar: tap = ganti foto (kamera / galeri).
+            GestureDetector(
+              onTap: _gantiFoto,
+              child: Stack(
+                children: [
+                  Container(
+                    width: 84,
+                    height: 84,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: LivoraTheme.hijauMuda,
+                      border: Border.all(
+                        color: LivoraTheme.hijau.withValues(alpha: 0.35),
+                        width: 2,
                       ),
                     ),
-                  )
-                else
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: LivoraTheme.hijauHero, width: 2),
-                      ),
-                      child: Icon(
-                        Icons.photo_camera_outlined,
-                        size: 15,
-                        color: LivoraTheme.diAtasPutih,
-                      ),
+                    child: ClipOval(
+                      child: fotoUrl.isNotEmpty
+                          ? Image.network(
+                              fotoUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) =>
+                                  const _AvatarInisial(inisial: 'L'),
+                            )
+                          : _AvatarInisial(inisial: inisial),
                     ),
                   ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            nama,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              '@$username · $member',
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
+                  if (_mengunggahFoto)
+                    Positioned.fill(
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: LivoraTheme.hijau,
+                        ),
+                      ),
+                    )
+                  else
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: LivoraTheme.hijau,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: LivoraTheme.permukaan,
+                            width: 2,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.photo_camera_outlined,
+                          size: 14,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
-          ),
-          if (email.isNotEmpty) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 12),
             Text(
-              email,
+              nama,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11.5,
-                color: LivoraTheme.teksKartuHijau,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: LivoraTheme.teks,
+                letterSpacing: -0.2,
               ),
             ),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+              decoration: BoxDecoration(
+                color: LivoraTheme.hijauMuda,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '@$username · $member',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: LivoraTheme.hijauTua,
+                ),
+              ),
+            ),
+            if (email.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                email,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: LivoraTheme.teksSekunder,
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -815,14 +822,14 @@ class _AvatarInisial extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.white.withValues(alpha: 0.24),
+      color: LivoraTheme.hijauMuda,
       alignment: Alignment.center,
       child: Text(
         inisial,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 30,
           fontWeight: FontWeight.w900,
-          color: Colors.white,
+          color: LivoraTheme.hijauTua,
         ),
       ),
     );

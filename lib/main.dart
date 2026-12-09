@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'core/api_client.dart';
 import 'core/notifikasi.dart';
@@ -47,9 +48,19 @@ class LivoraApp extends StatelessWidget {
           builder: (context, child) {
             final brightness = Theme.of(context).brightness;
             LivoraTheme.gunakan(brightness);
-            return KeyedSubtree(
-              key: ValueKey(brightness),
-              child: child ?? const SizedBox.shrink(),
+            final gelap = brightness == Brightness.dark;
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness:
+                    gelap ? Brightness.light : Brightness.dark,
+                statusBarBrightness:
+                    gelap ? Brightness.dark : Brightness.light,
+              ),
+              child: KeyedSubtree(
+                key: ValueKey(brightness),
+                child: child ?? const SizedBox.shrink(),
+              ),
             );
           },
           initialRoute: sudahLogin ? '/home' : '/login',

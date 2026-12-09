@@ -171,17 +171,11 @@ class _SetorScreenState extends State<SetorScreen> {
     );
   }
 
-  /// Header hijau solid satu bahasa dengan beranda: judul, 3 langkah setor,
-  /// CTA pindai QR + input kode manual. Flat, tanpa gradasi.
+  /// Header terang bersih satu bahasa dengan beranda: judul, kartu alur
+  /// 3 langkah + CTA pindai QR hijau segar + opsi kode manual.
   Widget _hero() {
-    return Container(
-      decoration: BoxDecoration(
-        color: LivoraTheme.hijauHero,
-        borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(LivoraTheme.radiusXl),
-        ),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 56, 20, 24),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 56, 20, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -191,22 +185,23 @@ class _SetorScreenState extends State<SetorScreen> {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(LivoraTheme.radiusKecil),
+                  color: LivoraTheme.hijauMuda,
+                  borderRadius: BorderRadius.circular(LivoraTheme.radiusSedang),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.recycling,
-                  color: Colors.white,
+                  color: LivoraTheme.hijau,
                   size: 22,
                 ),
               ),
               const SizedBox(width: 10),
-              const Text(
+              Text(
                 'Setor Sampah',
                 style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 17,
+                  color: LivoraTheme.teks,
+                  fontSize: 18,
                   fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
                 ),
               ),
             ],
@@ -217,63 +212,84 @@ class _SetorScreenState extends State<SetorScreen> {
             style: TextStyle(
               fontSize: 12.5,
               height: 1.5,
-              color: LivoraTheme.teksKartuHijau,
+              color: LivoraTheme.teksSekunder,
             ),
           ),
           const SizedBox(height: 16),
-          // Langkah alur: Timbang -> Pindai QR -> Koin cair.
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: LivoraTheme.kartuHijauTua,
-              borderRadius: BorderRadius.circular(LivoraTheme.radiusSedang),
+              color: LivoraTheme.permukaan,
+              borderRadius: BorderRadius.circular(LivoraTheme.radiusXl),
+              border: Border.all(color: LivoraTheme.garis),
+              boxShadow: LivoraTheme.bayanganKartu(),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Column(
               children: [
-                _langkahChip(1, 'Timbang'),
-                Icon(
-                  Icons.keyboard_double_arrow_right,
-                  color: LivoraTheme.teksKartuHijau,
-                  size: 16,
+                // Langkah alur: Timbang -> Pindai QR -> Koin cair.
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: LivoraTheme.hijauMuda,
+                    borderRadius: BorderRadius.circular(
+                      LivoraTheme.radiusSedang,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _langkahChip(1, 'Timbang'),
+                      Icon(
+                        Icons.keyboard_double_arrow_right,
+                        color: LivoraTheme.hijau,
+                        size: 16,
+                      ),
+                      _langkahChip(2, 'Pindai QR'),
+                      Icon(
+                        Icons.keyboard_double_arrow_right,
+                        color: LivoraTheme.hijau,
+                        size: 16,
+                      ),
+                      _langkahChip(3, 'Koin cair'),
+                    ],
+                  ),
                 ),
-                _langkahChip(2, 'Pindai QR'),
-                Icon(
-                  Icons.keyboard_double_arrow_right,
-                  color: LivoraTheme.teksKartuHijau,
-                  size: 16,
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _bukaPemindai,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: LivoraTheme.hijauTombol,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                    ),
+                    icon: const Icon(Icons.qr_code_scanner, size: 20),
+                    label: const Text(
+                      'Pindai QR di Lokasi Livora',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14.5,
+                      ),
+                    ),
+                  ),
                 ),
-                _langkahChip(3, 'Koin cair'),
+                const SizedBox(height: 4),
+                // Kamera bermasalah? Kode manual tetap tersedia (pilihan sekunder).
+                TextButton(
+                  onPressed: _inputTokenManual,
+                  style: TextButton.styleFrom(
+                    foregroundColor: LivoraTheme.hijauTua,
+                  ),
+                  child: const Text(
+                    'Kamera tidak bisa dipakai? Masukkan kode manual',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  ),
+                ),
               ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _bukaPemindai,
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: LivoraTheme.diAtasPutih,
-                padding: const EdgeInsets.symmetric(vertical: 13),
-              ),
-              icon: const Icon(Icons.qr_code_scanner, size: 20),
-              label: const Text(
-                'Pindai QR di Lokasi Livora',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          // Kamera bermasalah? Kode manual tetap tersedia (pilihan sekunder).
-          TextButton(
-            onPressed: _inputTokenManual,
-            style: TextButton.styleFrom(
-              foregroundColor: Colors.white.withValues(alpha: 0.85),
-            ),
-            child: const Text(
-              'Kamera tidak bisa dipakai? Masukkan kode manual',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -281,7 +297,7 @@ class _SetorScreenState extends State<SetorScreen> {
     );
   }
 
-  /// Langkah alur: lingkaran nomor + label, warna kartu hijau.
+  /// Langkah alur: lingkaran nomor + label di atas latar hijau muda.
   Widget _langkahChip(int nomor, String label) {
     return Row(
       children: [
@@ -290,7 +306,7 @@ class _SetorScreenState extends State<SetorScreen> {
           height: 20,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: LivoraTheme.koin,
+            color: LivoraTheme.hijau,
             shape: BoxShape.circle,
           ),
           child: Text(
@@ -306,10 +322,10 @@ class _SetorScreenState extends State<SetorScreen> {
         const SizedBox(width: 6),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
-            color: Colors.white,
+            color: LivoraTheme.hijauTua,
           ),
         ),
       ],
