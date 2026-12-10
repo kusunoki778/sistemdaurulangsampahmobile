@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../core/api_client.dart';
 import '../core/format.dart';
@@ -199,35 +199,45 @@ class _BerandaScreenState extends State<BerandaScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _sapaan.toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.1,
-                      color: LivoraTheme.teksSekunder,
+              // Expanded + ellipsis supaya nama panjang tidak keluar kotak.
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _sapaan.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.1,
+                        color: LivoraTheme.teksSekunder,
+                      ),
                     ),
-                  ),
-                  Text(
-                    nama,
-                    style: TextStyle(
-                      color: LivoraTheme.teks,
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
+                    Text(
+                      nama,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: LivoraTheme.teks,
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const Spacer(),
+              const SizedBox(width: 10),
               // Bel notifikasi (feedback user: gantikan tombol reload).
               // Muat ulang tetap ada lewat tarik-ke-bawah (RefreshIndicator).
               // Ada notif baru -> bel kinek-kinek kecil (micro-interaction).
               if (_jumlahNotifikasiBaru > 0)
-                _BelWiggle(onTap: _bukaNotifikasi, jumlah: _jumlahNotifikasiBaru)
+                _BelWiggle(
+                  onTap: _bukaNotifikasi,
+                  jumlah: _jumlahNotifikasiBaru,
+                )
               else
                 Stack(
                   clipBehavior: Clip.none,
@@ -260,14 +270,8 @@ class _BerandaScreenState extends State<BerandaScreen> {
           Container(
             padding: const EdgeInsets.fromLTRB(18, 18, 16, 16),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  LivoraTheme.hijauHero,
-                  LivoraTheme.hijau,
-                ],
-              ),
+              // Warna solid, bukan gradien: aman di tema terang dan gelap.
+              color: LivoraTheme.hijauHero,
               borderRadius: BorderRadius.circular(LivoraTheme.radiusXl),
               boxShadow: LivoraTheme.bayanganKartu(LivoraTheme.hijau),
             ),
@@ -296,6 +300,8 @@ class _BerandaScreenState extends State<BerandaScreen> {
                             curve: Curves.easeOutCubic,
                             builder: (context, nilai, _) => Text(
                               formatKoin(nilai),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 28,
                                 fontWeight: FontWeight.w800,
@@ -306,6 +312,8 @@ class _BerandaScreenState extends State<BerandaScreen> {
                           ),
                           Text(
                             'Koin ditahan: ${formatKoin(saldo - tersedia)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -316,38 +324,43 @@ class _BerandaScreenState extends State<BerandaScreen> {
                       ),
                     ),
                     // Kotak koin kuning: total koin yang pernah member kumpulkan.
-                    Column(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: LivoraTheme.koin,
-                            borderRadius: BorderRadius.circular(14),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 112),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: LivoraTheme.koin,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.monetization_on_outlined,
+                              color: Colors.white,
+                              size: 23,
+                            ),
                           ),
-                          child: const Icon(
-                            Icons.monetization_on_outlined,
-                            color: Colors.white,
-                            size: 23,
+                          const SizedBox(height: 6),
+                          Text(
+                            'Total ${formatKoin(totalDiperoleh)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: LivoraTheme.teksKartuHijau,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Total ${formatKoin(totalDiperoleh)}',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: LivoraTheme.teksKartuHijau,
+                          Text(
+                            'koin didapat',
+                            style: TextStyle(
+                              fontSize: 9,
+                              color: LivoraTheme.teksKartuHijau,
+                            ),
                           ),
-                        ),
-                        Text(
-                          'koin didapat',
-                          style: TextStyle(
-                            fontSize: 9,
-                            color: LivoraTheme.teksKartuHijau,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -400,7 +413,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
         'Sampah (liter)',
       ),
       _itemStat(
-        Icons.stars_outlined,
+        Icons.monetization_on_outlined,
         formatKoin(totalKoin),
         'Total koin didapat',
       ),
@@ -614,9 +627,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                           value: selesai ? 1 : persen,
                           minHeight: 6,
                           backgroundColor: LivoraTheme.garis,
-                          color: selesai
-                              ? LivoraTheme.koin
-                              : LivoraTheme.hijau,
+                          color: selesai ? LivoraTheme.koin : LivoraTheme.hijau,
                         ),
                       ),
                       const SizedBox(height: 5),
@@ -636,10 +647,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Icon(
-                  Icons.chevron_right,
-                  color: LivoraTheme.teksPucat,
-                ),
+                Icon(Icons.chevron_right, color: LivoraTheme.teksPucat),
               ],
             ),
           ),

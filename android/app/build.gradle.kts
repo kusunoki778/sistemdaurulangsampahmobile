@@ -43,7 +43,7 @@ android {
         // dibuat dengan --split-per-abi, sehingga arm64-v8a mendapat offset
         // 2000 dan tercatat sebagai 2010. Karena itu nilai di sini harus di
         // atas 2010 supaya APK baru selalu terbaca sebagai pembaruan.
-        versionCode = 2020
+        versionCode = 2021
         versionName = flutter.versionName
     }
 

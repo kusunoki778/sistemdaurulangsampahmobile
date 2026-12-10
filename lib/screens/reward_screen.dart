@@ -160,14 +160,8 @@ class _RewardScreenState extends State<RewardScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  LivoraTheme.hijauHero,
-                  LivoraTheme.hijau,
-                ],
-              ),
+              // Warna solid, bukan gradien: aman di tema terang dan gelap.
+              color: LivoraTheme.hijauHero,
               borderRadius: BorderRadius.circular(LivoraTheme.radiusXl),
               boxShadow: LivoraTheme.bayanganKartu(LivoraTheme.hijau),
             ),
@@ -183,7 +177,7 @@ class _RewardScreenState extends State<RewardScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
-                        Icons.stars_outlined,
+                        Icons.monetization_on_outlined,
                         color: LivoraTheme.koin,
                         size: 22,
                       ),
@@ -417,9 +411,7 @@ class _RewardScreenState extends State<RewardScreen> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: fisik
-                              ? Colors.white
-                              : LivoraTheme.koinLatar,
+                          color: fisik ? Colors.white : LivoraTheme.koinLatar,
                           borderRadius: BorderRadius.circular(999),
                           boxShadow: [
                             BoxShadow(
@@ -472,7 +464,7 @@ class _RewardScreenState extends State<RewardScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Icons.stars_rounded,
+                              Icons.monetization_on_outlined,
                               size: 13,
                               color: LivoraTheme.koinTeks,
                             ),
@@ -521,10 +513,7 @@ class _RewardScreenState extends State<RewardScreen> {
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: LivoraTheme.teksPucat,
-                ),
+                Icon(Icons.chevron_right_rounded, color: LivoraTheme.teksPucat),
               ],
             ),
           ),
@@ -708,7 +697,7 @@ class _RewardScreenState extends State<RewardScreen> {
                 borderRadius: BorderRadius.circular(LivoraTheme.radiusKecil),
               ),
               child: const Icon(
-                Icons.payments_outlined,
+                Icons.monetization_on_outlined,
                 color: Colors.white,
                 size: 22,
               ),

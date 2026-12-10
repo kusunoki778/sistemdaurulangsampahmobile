@@ -231,6 +231,17 @@ class LivoraTheme {
   static const double radiusBesar = 16;
   static const double radiusXl = 22;
 
+  // Warna kertas struk. Struk selalu putih, jadi teks dan garisnya memakai
+  // palet terang tetap agar tetap terbaca saat aplikasi memakai tema gelap.
+  static const Color kertas = Colors.white;
+  static const Color kertasLatar = Color(0xFFF7FAF7);
+  static const Color kertasTeks = Color(0xFF17291A);
+  static const Color kertasTeksSekunder = Color(0xFF5C6E60);
+  static const Color kertasTeksPucat = Color(0xFF94A698);
+  static const Color kertasHijau = Color(0xFF15803D);
+  static const Color kertasHijauMuda = Color(0xFFE8F8EE);
+  static const Color kertasGaris = Color(0xFFE3ECE5);
+
   /// Bayangan halus untuk kartu premium (ganti border tua).
   static List<BoxShadow> bayanganKartu([Color? warna]) {
     final gelap = _mode == Brightness.dark;
@@ -435,7 +446,9 @@ class LivoraTheme {
         backgroundColor: p.permukaan,
         elevation: 0,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(radiusBesar)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(radiusBesar),
+          ),
         ),
       ),
     );

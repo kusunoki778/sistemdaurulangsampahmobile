@@ -195,13 +195,17 @@ class _SetorScreenState extends State<SetorScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                'Setor Sampah',
-                style: TextStyle(
-                  color: LivoraTheme.teks,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
+              Expanded(
+                child: Text(
+                  'Setor Sampah',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: LivoraTheme.teks,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                  ),
                 ),
               ),
             ],
@@ -239,21 +243,40 @@ class _SetorScreenState extends State<SetorScreen> {
                     ),
                   ),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _langkahChip(1, 'Timbang'),
+                      // Expanded + FittedBox: label mengecil bila layar sempit,
+                      // tidak meluber keluar kartu.
+                      Expanded(
+                        child: FittedBox(
+                          alignment: Alignment.centerLeft,
+                          fit: BoxFit.scaleDown,
+                          child: _langkahChip(1, 'Timbang'),
+                        ),
+                      ),
                       Icon(
                         Icons.keyboard_double_arrow_right,
                         color: LivoraTheme.hijau,
                         size: 16,
                       ),
-                      _langkahChip(2, 'Pindai QR'),
+                      Expanded(
+                        child: FittedBox(
+                          alignment: Alignment.center,
+                          fit: BoxFit.scaleDown,
+                          child: _langkahChip(2, 'Pindai QR'),
+                        ),
+                      ),
                       Icon(
                         Icons.keyboard_double_arrow_right,
                         color: LivoraTheme.hijau,
                         size: 16,
                       ),
-                      _langkahChip(3, 'Koin cair'),
+                      Expanded(
+                        child: FittedBox(
+                          alignment: Alignment.centerRight,
+                          fit: BoxFit.scaleDown,
+                          child: _langkahChip(3, 'Koin cair'),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -286,7 +309,10 @@ class _SetorScreenState extends State<SetorScreen> {
                   ),
                   child: const Text(
                     'Kamera tidak bisa dipakai? Masukkan kode manual',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -362,153 +388,157 @@ class _SetorScreenState extends State<SetorScreen> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      formatTanggalWaktu(t['created_at'] as String?),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        formatTanggalWaktu(t['created_at'] as String?),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: LivoraTheme.teks,
+                        ),
+                      ),
+                    ),
+                    ChipStatus(
+                      label: labelStatusSetor(status),
+                      warna: warnaStatus(status),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (details.isEmpty)
+                  Text(
+                    'Tidak ada rincian jenis sampah.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: LivoraTheme.teksSekunder,
+                    ),
+                  )
+                else
+                  ...details.map((d) {
+                    final detail = d as Map<String, dynamic>;
+                    final jenis =
+                        (detail['jenis_sampah'] ?? const {})
+                            as Map<String, dynamic>;
+                    final berat = numDari(detail['jumlah'] ?? detail['berat']);
+                    final subtotal = numDari(
+                      detail['koin_subtotal'] ?? detail['subtotal_koin'],
+                    );
+                    final satuan = (jenis['satuan'] ?? 'kg') as String;
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              (jenis['nama_jenis'] ?? 'Sampah') as String,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: LivoraTheme.teks,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${formatBerat(berat).replaceAll(' kg', '')} $satuan',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: LivoraTheme.teksSekunder,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          SizedBox(
+                            width: 86,
+                            child: Text(
+                              '+${formatKoin(subtotal)}',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: LivoraTheme.hijauTua,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                const Divider(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Total Koin',
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                         color: LivoraTheme.teks,
                       ),
                     ),
-                  ),
-                  ChipStatus(
-                    label: labelStatusSetor(status),
-                    warna: warnaStatus(status),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              if (details.isEmpty)
-                Text(
-                  'Tidak ada rincian jenis sampah.',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: LivoraTheme.teksSekunder,
-                  ),
-                )
-              else
-                ...details.map((d) {
-                  final detail = d as Map<String, dynamic>;
-                  final jenis =
-                      (detail['jenis_sampah'] ?? const {})
-                          as Map<String, dynamic>;
-                  final berat = numDari(detail['jumlah'] ?? detail['berat']);
-                  final subtotal = numDari(detail['koin_subtotal'] ?? detail['subtotal_koin']);
-                  final satuan = (jenis['satuan'] ?? 'kg') as String;
-
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            (jenis['nama_jenis'] ?? 'Sampah') as String,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: LivoraTheme.teks,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          '${formatBerat(berat).replaceAll(' kg', '')} $satuan',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: LivoraTheme.teksSekunder,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        SizedBox(
-                          width: 86,
-                          child: Text(
-                            '+${formatKoin(subtotal)}',
-                            textAlign: TextAlign.right,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: LivoraTheme.hijauTua,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-              const Divider(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Total Koin',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: LivoraTheme.teks,
-                    ),
-                  ),
-                  Text(
-                    '+${formatKoin(totalKoin)} koin',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: LivoraTheme.hijauTua,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              // Aksi eksplisit: pengguna tidak perlu menebak bahwa kartu
-              // bisa diketuk. Tombol ini membuka struk yang sama.
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: LivoraTheme.hijauMuda,
-                  borderRadius: BorderRadius.circular(LivoraTheme.radiusKecil),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.receipt_long_outlined,
-                      size: 15,
-                      color: LivoraTheme.hijau,
-                    ),
-                    SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Bukti setoran tersimpan',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: LivoraTheme.teksSekunder,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      Icons.visibility_outlined,
-                      size: 16,
-                      color: LivoraTheme.hijauTua,
-                    ),
-                    SizedBox(width: 4),
                     Text(
-                      'Lihat Struk',
+                      '+${formatKoin(totalKoin)} koin',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: LivoraTheme.hijauTua,
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(height: 12),
+                // Aksi eksplisit: pengguna tidak perlu menebak bahwa kartu
+                // bisa diketuk. Tombol ini membuka struk yang sama.
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: LivoraTheme.hijauMuda,
+                    borderRadius: BorderRadius.circular(
+                      LivoraTheme.radiusKecil,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.receipt_long_outlined,
+                        size: 15,
+                        color: LivoraTheme.hijau,
+                      ),
+                      SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Bukti setoran tersimpan',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: LivoraTheme.teksSekunder,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.visibility_outlined,
+                        size: 16,
+                        color: LivoraTheme.hijauTua,
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        'Lihat Struk',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: LivoraTheme.hijauTua,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

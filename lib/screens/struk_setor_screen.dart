@@ -128,7 +128,7 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
                     fontSize: 24,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 6,
-                    color: LivoraTheme.hijauTua,
+                    color: LivoraTheme.kertasHijau,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -138,7 +138,7 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 2,
-                    color: LivoraTheme.teksPucat,
+                    color: LivoraTheme.kertasTeksPucat,
                   ),
                 ),
               ],
@@ -158,7 +158,7 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: warnaStatus(status).withValues(alpha: 0.12),
+                    color: _warnaStatusKertas(status).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -166,16 +166,22 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: warnaStatus(status),
+                      color: _warnaStatusKertas(status),
                       letterSpacing: 0.5,
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
                 _baris('No. Struk', kode),
-                _baris('Tanggal', formatTanggalWaktu(data['created_at'] as String?)),
+                _baris(
+                  'Tanggal',
+                  formatTanggalWaktu(data['created_at'] as String?),
+                ),
                 if ((data['settled_at'] as String?) != null) ...[
-                  _baris('Tanggal Disetujui', formatTanggalWaktu(data['settled_at'] as String?)),
+                  _baris(
+                    'Tanggal Disetujui',
+                    formatTanggalWaktu(data['settled_at'] as String?),
+                  ),
                 ],
                 const SizedBox(height: 14),
 
@@ -188,7 +194,7 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 2.5,
-                      color: LivoraTheme.teksPucat,
+                      color: LivoraTheme.kertasTeksPucat,
                     ),
                   ),
                 ),
@@ -198,7 +204,7 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
                     'Tidak ada rincian jenis sampah.',
                     style: TextStyle(
                       fontSize: 12.5,
-                      color: LivoraTheme.teksSekunder,
+                      color: LivoraTheme.kertasTeksSekunder,
                     ),
                   )
                 else
@@ -217,7 +223,7 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
                         fontSize: 12,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.5,
-                        color: LivoraTheme.teksSekunder,
+                        color: LivoraTheme.kertasTeksSekunder,
                       ),
                     ),
                     Text(
@@ -225,7 +231,7 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w900,
-                        color: LivoraTheme.hijauTua,
+                        color: LivoraTheme.kertasHijau,
                       ),
                     ),
                   ],
@@ -249,7 +255,7 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
               style: TextStyle(
                 fontSize: 11,
                 height: 1.5,
-                color: LivoraTheme.teksSekunder,
+                color: LivoraTheme.kertasTeksSekunder,
               ),
             ),
           ),
@@ -264,7 +270,9 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
     final nama = (jenis['nama_jenis'] ?? 'Sampah') as String;
     final satuan = (jenis['satuan'] ?? 'kg') as String;
     final berat = numDari(detail['jumlah'] ?? detail['berat']);
-    final subtotal = numDari(detail['koin_subtotal'] ?? detail['subtotal_koin']);
+    final subtotal = numDari(
+      detail['koin_subtotal'] ?? detail['subtotal_koin'],
+    );
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -277,13 +285,16 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: LivoraTheme.teks,
+                color: LivoraTheme.kertasTeks,
               ),
             ),
           ),
           Text(
             '${formatBerat(berat).replaceAll(' kg', '')} $satuan',
-            style: TextStyle(fontSize: 12.5, color: LivoraTheme.teksSekunder),
+            style: TextStyle(
+              fontSize: 12.5,
+              color: LivoraTheme.kertasTeksSekunder,
+            ),
           ),
           const SizedBox(width: 12),
           SizedBox(
@@ -294,7 +305,7 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w800,
-                color: LivoraTheme.hijauTua,
+                color: LivoraTheme.kertasHijau,
               ),
             ),
           ),
@@ -316,7 +327,7 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
               width: lebarGaris,
               height: 1.5,
               margin: const EdgeInsets.symmetric(horizontal: celah / 2),
-              color: LivoraTheme.hijauMuda,
+              color: LivoraTheme.kertasHijauMuda,
             );
           }),
         );
@@ -337,7 +348,7 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
               width: lebarGaris,
               height: 1,
               margin: const EdgeInsets.symmetric(horizontal: celah / 2),
-              color: LivoraTheme.garis,
+              color: LivoraTheme.kertasGaris,
             );
           }),
         );
@@ -356,7 +367,10 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               for (final lebar in lebarBaris) ...[
-                Container(width: lebar.toDouble(), color: LivoraTheme.teks),
+                Container(
+                  width: lebar.toDouble(),
+                  color: LivoraTheme.kertasTeks,
+                ),
                 const SizedBox(width: 3),
               ],
             ],
@@ -367,7 +381,7 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(6),
-            color: LivoraTheme.hijauMuda,
+            color: LivoraTheme.kertasHijauMuda,
           ),
           child: Text(
             'Kode setor: $kode',
@@ -377,7 +391,7 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
               fontFamily: 'monospace',
               fontWeight: FontWeight.w700,
               letterSpacing: 1.5,
-              color: LivoraTheme.hijauTua,
+              color: LivoraTheme.kertasHijau,
             ),
           ),
         ),
@@ -397,7 +411,7 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
               label,
               style: TextStyle(
                 fontSize: 12.5,
-                color: LivoraTheme.teksSekunder,
+                color: LivoraTheme.kertasTeksSekunder,
               ),
             ),
           ),
@@ -409,13 +423,31 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: LivoraTheme.teks,
+                color: LivoraTheme.kertasTeks,
               ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  /// Warna status khusus kertas putih, tidak ikut tema gelap.
+  Color _warnaStatusKertas(String status) {
+    switch (status) {
+      case 'approved':
+      case 'selesai':
+        return const Color(0xFF15803D);
+      case 'menunggu_konfirmasi':
+      case 'pending':
+        return const Color(0xFFB45309);
+      case 'rejected':
+      case 'gagal':
+      case 'dibatalkan':
+        return const Color(0xFFC62828);
+      default:
+        return const Color(0xFF5C6E60);
+    }
   }
 
   /// Catatan di bawah struk, kartu hijau tua per mockup flat.
@@ -430,7 +462,11 @@ class _StrukSetorScreenState extends State<StrukSetorScreen>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.receipt_long_outlined, size: 18, color: LivoraTheme.teksKartuHijau),
+          Icon(
+            Icons.receipt_long_outlined,
+            size: 18,
+            color: LivoraTheme.teksKartuHijau,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text.rich(

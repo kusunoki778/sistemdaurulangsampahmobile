@@ -111,9 +111,7 @@ class _KuponRewardScreenState extends State<KuponRewardScreen>
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: const BorderRadius.vertical(
-          bottom: Radius.circular(16),
-        ),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
         boxShadow: [
           // Bayangan struk di latar gelap (mockup).
           BoxShadow(
@@ -136,7 +134,7 @@ class _KuponRewardScreenState extends State<KuponRewardScreen>
                     fontSize: 24,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 6,
-                    color: LivoraTheme.hijauTua,
+                    color: LivoraTheme.kertasHijau,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -146,7 +144,7 @@ class _KuponRewardScreenState extends State<KuponRewardScreen>
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 2,
-                    color: LivoraTheme.teksPucat,
+                    color: LivoraTheme.kertasTeksPucat,
                   ),
                 ),
               ],
@@ -166,7 +164,7 @@ class _KuponRewardScreenState extends State<KuponRewardScreen>
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: _statusWarna(status).withValues(alpha: 0.12),
+                    color: _warnaStatusKertas(status).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -174,7 +172,7 @@ class _KuponRewardScreenState extends State<KuponRewardScreen>
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: _statusWarna(status),
+                      color: _warnaStatusKertas(status),
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -206,7 +204,7 @@ class _KuponRewardScreenState extends State<KuponRewardScreen>
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 2.5,
-                    color: LivoraTheme.teksPucat,
+                    color: LivoraTheme.kertasTeksPucat,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -214,11 +212,11 @@ class _KuponRewardScreenState extends State<KuponRewardScreen>
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: BoxDecoration(
-                    color: LivoraTheme.latar,
+                    color: LivoraTheme.kertasLatar,
                     borderRadius: BorderRadius.circular(14),
                     // Kotak kode: garis putus dashed ala struk (mockup).
                     border: Border.all(
-                      color: LivoraTheme.garis,
+                      color: LivoraTheme.kertasGaris,
                       width: 1.5,
                       style: BorderStyle.solid,
                     ),
@@ -231,7 +229,7 @@ class _KuponRewardScreenState extends State<KuponRewardScreen>
                       fontFamily: 'monospace',
                       fontWeight: FontWeight.w900,
                       letterSpacing: 3,
-                      color: LivoraTheme.teks,
+                      color: LivoraTheme.kertasTeks,
                     ),
                   ),
                 ),
@@ -254,7 +252,7 @@ class _KuponRewardScreenState extends State<KuponRewardScreen>
               style: TextStyle(
                 fontSize: 11,
                 height: 1.5,
-                color: LivoraTheme.teksSekunder,
+                color: LivoraTheme.kertasTeksSekunder,
               ),
             ),
           ),
@@ -277,7 +275,7 @@ class _KuponRewardScreenState extends State<KuponRewardScreen>
               width: lebarGaris,
               height: 1.5,
               margin: const EdgeInsets.symmetric(horizontal: celah / 2),
-              color: LivoraTheme.hijauMuda,
+              color: LivoraTheme.kertasHijauMuda,
             );
           }),
         );
@@ -299,7 +297,7 @@ class _KuponRewardScreenState extends State<KuponRewardScreen>
               for (final lebar in lebarBaris) ...[
                 Container(
                   width: lebar.toDouble(),
-                  color: LivoraTheme.teks,
+                  color: LivoraTheme.kertasTeks,
                 ),
                 const SizedBox(width: 3),
               ],
@@ -311,7 +309,7 @@ class _KuponRewardScreenState extends State<KuponRewardScreen>
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(6),
-            color: LivoraTheme.hijauMuda,
+            color: LivoraTheme.kertasHijauMuda,
           ),
           child: Text(
             'LIVORA-REWARD · ${widget.permintaanId}',
@@ -320,7 +318,7 @@ class _KuponRewardScreenState extends State<KuponRewardScreen>
               fontFamily: 'monospace',
               fontWeight: FontWeight.w700,
               letterSpacing: 2,
-              color: LivoraTheme.hijauTua,
+              color: LivoraTheme.kertasHijau,
             ),
           ),
         ),
@@ -351,7 +349,7 @@ class _KuponRewardScreenState extends State<KuponRewardScreen>
             label,
             style: TextStyle(
               fontSize: 12.5,
-              color: LivoraTheme.teksSekunder,
+              color: LivoraTheme.kertasTeksSekunder,
             ),
           ),
         ),
@@ -363,7 +361,7 @@ class _KuponRewardScreenState extends State<KuponRewardScreen>
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
-              color: LivoraTheme.teks,
+              color: LivoraTheme.kertasTeks,
             ),
           ),
         ),
@@ -416,14 +414,14 @@ class _KuponRewardScreenState extends State<KuponRewardScreen>
     );
   }
 
-  Color _statusWarna(String status) {
+  /// Warna status khusus kertas putih, tidak ikut tema gelap.
+  Color _warnaStatusKertas(String status) {
     return switch (status) {
-      'siap_diambil' => LivoraTheme.hijau,
-      'selesai' => LivoraTheme.hijau,
-      'diproses' => Colors.orange,
-      'ditolak' || 'gagal' || 'dibatalkan' => LivoraTheme.bahaya,
-      'kedaluwarsa' => LivoraTheme.teksSekunder,
-      _ => LivoraTheme.teksPucat,
+      'siap_diambil' || 'selesai' => const Color(0xFF15803D),
+      'diproses' => const Color(0xFFB45309),
+      'ditolak' || 'gagal' || 'dibatalkan' => const Color(0xFFC62828),
+      'kedaluwarsa' => const Color(0xFF5C6E60),
+      _ => const Color(0xFF94A698),
     };
   }
 }
